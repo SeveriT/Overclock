@@ -12,6 +12,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -326,7 +327,7 @@ internal fun StepSlider(
         valueRange = windowStart..(windowStart + span),
         step = step,
         primaryColor = primaryColor,
-        modifier = modifier.padding(top = 10.dp),   // breathing room between the field above and the ticks
+        modifier = modifier.padding(top = 14.dp),   // breathing room between the field above and the ticks
         label = formatWeight(current),
         tickLabel = tickLabel
     )
@@ -841,10 +842,15 @@ internal fun pickerMillisToLocalDate(millis: Long): LocalDate {
 
 /**
  * One-line date picker row: calendar icon + date (tap opens the full picker), with
- * Today / Yesterday quick chips. Quick picks keep the current time of day.
+ * Today / Yesterday quick chips. Quick picks keep the current time of day. A [trailing]
+ * slot replaces the quick chips (the workout sheet puts its Personal best chip there).
  */
 @Composable
-internal fun SheetDateRow(state: DatePickerState, primaryColor: Color) {
+internal fun SheetDateRow(
+    state: DatePickerState,
+    primaryColor: Color,
+    trailing: (@Composable RowScope.() -> Unit)? = null
+) {
     var showPicker by remember { mutableStateOf(false) }
     val today = LocalDate.now()
     val selected = pickerMillisToLocalDate(state.selectedDateMillis ?: System.currentTimeMillis())
@@ -874,6 +880,10 @@ internal fun SheetDateRow(state: DatePickerState, primaryColor: Color) {
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f)
         )
+        if (trailing != null) {
+            trailing()
+            return@Row
+        }
         val chipColors = FilterChipDefaults.filterChipColors(
             selectedContainerColor = primaryColor.copy(alpha = 0.18f),
             selectedLabelColor = primaryColor

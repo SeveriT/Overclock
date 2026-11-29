@@ -32,6 +32,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -1446,9 +1447,12 @@ fun WorkoutScreen(
                                             translationX = inOffset.value
                                             alpha = inAlpha.value
                                         }) {
+                                            // A title too long to fit scrolls sideways, like Metrolist's
+                                            // mini player (pauses at the start between rounds)
                                             Text(
                                                 text = inTitle,
-                                                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                                maxLines = 1,
+                                                modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
                                                 color = widgetText,
                                                 style = MaterialTheme.typography.bodyLarge,
                                                 fontWeight = FontWeight.SemiBold

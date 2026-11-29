@@ -876,22 +876,22 @@ fun WorkoutDialog(
             imeAction = ImeAction.Done
         )
 
-        // ── Date + PB ────────────────────────────────────────────────────────
-        SheetDateRow(state = datePickerState, primaryColor = primaryColor)
-
-        FilterChip(
-            selected = isPB,
-            onClick = {
-                isPB = !isPB
-                dialogHaptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            },
-            label = { Text("Personal best") },
-            leadingIcon = { Icon(Icons.Default.EmojiEvents, null, modifier = Modifier.size(18.dp)) },
-            colors = FilterChipDefaults.filterChipColors(
-                selectedContainerColor = PersonalBestGold.copy(alpha = 0.18f),
-                selectedLabelColor = PersonalBestGold,
-                selectedLeadingIconColor = PersonalBestGold
+        // ── Date + PB (one row; the PB chip takes the place of Today / Yesterday) ──
+        SheetDateRow(state = datePickerState, primaryColor = primaryColor) {
+            FilterChip(
+                selected = isPB,
+                onClick = {
+                    isPB = !isPB
+                    dialogHaptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                },
+                label = { Text("Personal best") },
+                leadingIcon = { Icon(Icons.Default.EmojiEvents, null, modifier = Modifier.size(18.dp)) },
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = PersonalBestGold.copy(alpha = 0.18f),
+                    selectedLabelColor = PersonalBestGold,
+                    selectedLeadingIconColor = PersonalBestGold
+                )
             )
-        )
+        }
     }
 }

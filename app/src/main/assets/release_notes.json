@@ -1,5 +1,22 @@
 {
   "_comment": "Release notes per versionName. Shown in the app's What's new popup (WhatsNew.kt) and used as the GitHub release notes by the githubRelease Gradle task. Newest version first. icon: favorite, share, navbar, chart, timer, weight, workout, calendar, home, settings, backup, update, bug, speed, star.",
+  "3.10.1": [
+    {
+      "icon": "timer",
+      "title": "Full rest beep",
+      "text": "With Bluetooth headphones and no music playing, the start of the rest beep was cut off. The headphones now get a moment to wake up, so you hear the whole beep."
+    },
+    {
+      "icon": "favorite",
+      "title": "Scrolling song titles",
+      "text": "A song title too long for the music widget now scrolls sideways, so you can read all of it."
+    },
+    {
+      "icon": "workout",
+      "title": "Tidier workout form",
+      "text": "Personal best sits on the same row as the date, without the Today and Yesterday chips, and the sliders have a little more room."
+    }
+  ],
   "3.10.0": [
     {
       "icon": "weight",
