@@ -95,11 +95,11 @@ private val guideGroups = listOf(
         GuideTopic(Icons.Default.FitnessCenter, "Logging workouts", "Sets, reps and weight in a few taps", listOf(
             "Tap + to open the workout sheet. Pick a recent exercise or start typing; suggestions come from your history.",
             "The \"Last time\" chip refills your previous sets, reps and weight.",
-            "Weight − / + jump 5 kg; the slider below fine-tunes ±5 kg in 0.5 kg steps.",
+            "The weight (or minutes for cardio) is the big number: tap it to type, or use the round − / + buttons for 5 kg jumps. The slider below fine-tunes ±5 kg in 0.5 kg steps, with a label every 2.5 kg.",
             "Cardio, stretching and similar activities are logged by duration only (minutes and notes, no sets or reps): e.g. Treadmill, Running, Walking, Cycling, Rowing, Yoga, Mobility, Warm-up, Sauna, or Finnish names like Juoksumatto, Kävely, Venyttely, Lämmittely.",
             "Plank, Side plank, Wall sit and Dead hang (Lankku, Kylkilankku, Seinäkyykky, Roikunta) are logged as sets × hold time: enter sets, then minutes and seconds per set.",
             "Rate effort with the optional RPE slider (5–10, shown as reps left). Clear removes it.",
-            "Use the Today / Yesterday chips, or tap the date for any day.",
+            "Tap the date to log for another day. Mark a personal best with the Personal best chip next to the date.",
             "Saving a personal best shows a gold banner with how much you beat your previous best by."
         )),
         GuideTopic(Icons.Default.ViewAgenda, "Your workout list", "Grouped by week and day, with quick actions", listOf(
@@ -111,7 +111,7 @@ private val guideGroups = listOf(
         GuideTopic(Icons.Default.Timer, "Workout timer", "Session time and rest between sets", listOf(
             "Start and pause the session with the main button.",
             "Tap the ring after a set to start your rest. Until your first tap the ring waits and shows your rest time. It then counts down while the ring fills. Long-press the ring to stop the rest; it waits again until your next tap. Set the rest time with − and + while the timer runs.",
-            "When the rest is up, the phone buzzes, and beeps in your headphones if they're connected, even with the screen off. Pick the sound in Settings → Timer. The ring stays full and the time counts up in your accent colour, showing how much longer you've rested.",
+            "When the rest is up, the phone buzzes, and beeps in your headphones if they're connected, even with the screen off. Pick the sound in Settings → Timer. With Bluetooth headphones and no music playing, the beep comes about half a second after the buzz, so the headphones have woken up and you hear all of it. The ring stays full and the time counts up in your accent colour, showing how much longer you've rested.",
             "The timer notification shows the rest countdown (or how far over you are) and the total time, with Start rest and Pause buttons, so you can use the timer from the lock screen without opening the app.",
             "When you stop, save the session with a name and type, Resume, or discard it with the trash icon.",
             "Saving shows a summary: duration, sets and PBs today, and which gym day of the week it was."
@@ -122,7 +122,8 @@ private val guideGroups = listOf(
             "Your strap is remembered and reconnects by itself whenever you open the timer.",
             "While the timer runs, heart rate is recorded every 5 seconds (paused time isn't). The session saves average, max and the full graph.",
             "The last 10 minutes of heart rate show as a faint graph inside the ring.",
-            "Disconnect or Forget the strap in the same sheet."
+            "Disconnect or Forget the strap in the same sheet.",
+            "Settings → Timer → Heart rate strap shows the strap's battery: live while it's connected, otherwise the last reading."
         )),
         GuideTopic(Icons.Default.History, "Sessions", "Every timer session in one list", listOf(
             "Saved timer sessions plus ones you add with +.",
@@ -151,7 +152,7 @@ private val guideGroups = listOf(
             "Long-press an exercise to hide it from the list and total. Restore it from Hidden at the bottom."
         )),
         GuideTopic(Icons.Default.MonitorWeight, "Weight tracking", "Trend, prediction, RPI and BMI", listOf(
-            "Log weight with optional notes: − / + jump 1 kg and the slider fine-tunes in 0.1 kg steps.",
+            "Log weight with optional notes: tap the big number to type it, or use the round − / + buttons for 1 kg jumps. The slider fine-tunes in 0.1 kg steps, with .1, .2 … labels above it.",
             "Tap the RPI/BMI metric to set your height. RPI suits muscular builds better than BMI.",
             "The prediction projects your weight to a date you pick, weighting recent weigh-ins most. Scroll the chart right to see its dashed line.",
             "Drag the chart to scroll and pinch to zoom: from 1 week up to 10 weeks on screen. It opens at 6 weeks.",
@@ -182,7 +183,8 @@ private val guideGroups = listOf(
         GuideTopic(Icons.Default.MusicNote, "Music widget", "Control Spotify or Metrolist", listOf(
             "Choose Spotify or Metrolist in Settings → Music. The widget shows and controls that app.",
             "Tap to open the player; swipe left or right to skip tracks.",
-            "The progress bar waves while music plays, and colours follow the album art."
+            "A title too long to fit scrolls sideways.",
+            "The album art's scalloped frame slowly turns while music plays, and the widget's colours follow the album art."
         )),
         GuideTopic(Icons.Default.CloudUpload, "Backups", "Keep your training data safe", listOf(
             "Save local backup creates a .zip with your workouts and step history.",
@@ -191,7 +193,7 @@ private val guideGroups = listOf(
             "Export settings saves just your settings (theme, timer, music, goals, app icon) without any training data; Import settings puts them on another phone or after a reinstall."
         )),
         GuideTopic(Icons.Default.SystemUpdate, "Updates", "New versions straight from GitHub", listOf(
-            "Every time you open the app it checks for a new release, downloads it in the background and shows an Update ready prompt.",
+            "When you open the app it checks for a new release (at most once a day), downloads it in the background and shows an Update ready prompt.",
             "Android always asks you to confirm the install itself.",
             "Check any time in Settings → Help → Check for updates.",
             "Updates install over the current app and keep all your data.",

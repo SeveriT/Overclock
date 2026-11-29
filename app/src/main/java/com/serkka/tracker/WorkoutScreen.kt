@@ -14,11 +14,6 @@ import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
@@ -29,7 +24,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
@@ -112,11 +106,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -137,78 +128,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.math.sin
 import kotlin.time.Duration.Companion.milliseconds
-
-
-@Composable
-fun WavyProgressIndicator(
-    progress: Float,
-    modifier: Modifier = Modifier,
-    color: Color = MaterialTheme.colorScheme.primary,
-    trackColor: Color = MaterialTheme.colorScheme.surfaceVariant,
-    isPlaying: Boolean = true
-) {
-    val infiniteTransition = rememberInfiniteTransition(label = "wave")
-    val waveOffset by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = (2 * Math.PI).toFloat(),
-        animationSpec = infiniteRepeatable(
-            animation = tween(1800, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "offset"
-    )
-
-    val animatedProgress by animateFloatAsState(
-        targetValue = progress,
-        animationSpec = tween(durationMillis = 1000, easing = LinearOutSlowInEasing),
-        label = "progress"
-    )
-
-    Box(modifier = modifier.height(12.dp)) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val centerY = size.height / 2
-            drawLine(
-                color = trackColor,
-                start = androidx.compose.ui.geometry.Offset(0f, centerY),
-                end = androidx.compose.ui.geometry.Offset(size.width, centerY),
-                strokeWidth = 4.dp.toPx(),
-                cap = StrokeCap.Round
-            )
-        }
-
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val width = size.width * animatedProgress.coerceIn(0f, 1f)
-            if (width <= 0f) return@Canvas
-
-            val centerY = size.height / 2
-            val amplitude = if (isPlaying) 1.dp.toPx() else 0f
-            val wavelength = 50.dp.toPx()
-
-            val path = Path().apply {
-                val startY = if (isPlaying) centerY + amplitude * sin(waveOffset) else centerY
-                moveTo(0f, startY)
-                if (isPlaying && amplitude > 0f) {
-                    var x = 0f
-                    while (x < width) {
-                        val y = centerY + amplitude * sin(x * (2 * Math.PI.toFloat() / wavelength) + waveOffset)
-                        lineTo(x, y)
-                        x += 2f
-                    }
-                } else {
-                    lineTo(width, centerY)
-                }
-            }
-
-            drawPath(
-                path = path,
-                color = color,
-                style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round)
-            )
-        }
-    }
-}
 
 @Composable
 private fun ElasticColumnWrapper(
