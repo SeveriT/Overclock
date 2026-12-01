@@ -1,5 +1,12 @@
 {
   "_comment": "Release notes per versionName. Shown in the app's What's new popup (WhatsNew.kt) and used as the GitHub release notes by the githubRelease Gradle task. Newest version first. icon: favorite, share, navbar, chart, timer, weight, workout, calendar, home, settings, backup, update, bug, speed, star.",
+  "3.10.2": [
+    {
+      "icon": "weight",
+      "title": "Pull-ups use your body weight",
+      "text": "Adding pull-ups or chin-ups (Leuanveto, Leuat) fills in your latest weight from Weight tracking, and Last time uses today's weight too. A weight you've typed yourself is kept."
+    }
+  ],
   "3.10.1": [
     {
       "icon": "timer",

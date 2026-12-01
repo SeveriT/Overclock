@@ -61,6 +61,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -641,6 +642,7 @@ fun WorkoutDialog(
     workout: Workout? = null,
     history: List<Workout> = emptyList(),
     titleOverride: String? = null,
+    bodyWeight: Float? = null,   // latest weigh-in: the weight for pull-ups (see isBodyweightExercise)
     onDismiss: () -> Unit,
     // exercise, sets, reps, weight, date, isPB, unit, notes, rpe (null = not recorded)
     onConfirm: (String, Int, Int, Float, Long, Boolean, String, String, Float?) -> Unit,
@@ -688,7 +690,18 @@ fun WorkoutDialog(
     fun fillFrom(recent: Workout) {
         sets = recent.sets.toString()
         reps = recent.reps.toString()
-        weight = formatWeight(recent.weight)
+        // Pull-ups: today's body weight, not what you weighed last time
+        weight = formatWeight(
+            if (bodyWeight != null && isBodyweightExercise(recent.exerciseName)) bodyWeight else recent.weight
+        )
+    }
+
+    // Pull-ups etc.: a new entry starts at the latest weigh-in (only while the weight is empty, so
+    // anything typed or reused stays)
+    LaunchedEffect(exercise) {
+        if (workout == null && bodyWeight != null && weight.isBlank() && isBodyweightExercise(exercise)) {
+            weight = formatWeight(bodyWeight)
+        }
     }
 
     val isCardio = isTimeBasedExercise(exercise)

@@ -107,6 +107,18 @@ internal val HOLD_EXERCISES = setOf(
 internal fun isHoldExercise(name: String): Boolean =
     name.trim().lowercase() in HOLD_EXERCISES
 
+/**
+ * Body weight exercises: the weight is the lifter's own body weight, so adding one fills in the
+ * latest weigh-in from Weight tracking. Spaces and hyphens are ignored ("Pull-ups" = "pull ups").
+ */
+internal val BODYWEIGHT_EXERCISES = setOf(
+    "pullups", "pullup", "chinups", "chinup",             // English
+    "leuanveto", "leuanvedot", "leuat"                     // Finnish
+)
+
+internal fun isBodyweightExercise(name: String): Boolean =
+    name.lowercase().filterNot { it == ' ' || it == '-' } in BODYWEIGHT_EXERCISES
+
 /** Seconds per set for display: 45 → "45 s", 90 → "1:30 min", 120 → "2 min". */
 internal fun formatHoldDuration(seconds: Int): String = when {
     seconds < 60 -> "$seconds s"

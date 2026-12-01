@@ -849,6 +849,7 @@ fun WorkoutScreen(
             if (showAddWorkoutDialog) {
                 WorkoutDialog(
                     history = workoutHistory,
+                    bodyWeight = bodyWeights.maxByOrNull { it.date }?.weight,
                     onDismiss = { showAddWorkoutDialog = false },
                     onConfirm = { exercise, sets, reps, weight, dateMillis, isPB, weightUnit, notes, rpe ->
                         if (isPB) pbCelebration = pbCelebrationFor(exercise, sets, reps, weight, weightUnit, workouts)

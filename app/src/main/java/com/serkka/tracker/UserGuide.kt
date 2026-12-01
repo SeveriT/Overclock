@@ -98,6 +98,7 @@ private val guideGroups = listOf(
             "The weight (or minutes for cardio) is the big number: tap it to type, or use the round − / + buttons for 5 kg jumps. The slider below fine-tunes ±5 kg in 0.5 kg steps, with a label every 2.5 kg.",
             "Cardio, stretching and similar activities are logged by duration only (minutes and notes, no sets or reps): e.g. Treadmill, Running, Walking, Cycling, Rowing, Yoga, Mobility, Warm-up, Sauna, or Finnish names like Juoksumatto, Kävely, Venyttely, Lämmittely.",
             "Plank, Side plank, Wall sit and Dead hang (Lankku, Kylkilankku, Seinäkyykky, Roikunta) are logged as sets × hold time: enter sets, then minutes and seconds per set.",
+            "Pull-ups and chin-ups (Leuanveto, Leuat) start with your latest weight from Weight tracking, since you lift your own body weight.",
             "Rate effort with the optional RPE slider (5–10, shown as reps left). Clear removes it.",
             "Tap the date to log for another day. Mark a personal best with the Personal best chip next to the date.",
             "Saving a personal best shows a gold banner with how much you beat your previous best by."
