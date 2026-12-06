@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/icon.png" width="128" alt="Overclock icon" />
+  <img src="docs/icons.png" width="380" alt="Overclock icons: red, blue, yellow and green plates" />
 </p>
 <h1 align="center">Overclock</h1>
 <p align="center">A personal gym workout tracker for Android</p>
