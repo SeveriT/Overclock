@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://github.com/SeveriT/Overclock/blob/master/app/src/main/res/mipmap-hdpi/app_logo_foreground.png?raw=true" width="192" />
+  <img src="docs/icon.png" width="128" alt="Overclock icon" />
 </p>
 <h1 align="center">Overclock</h1>
 <p align="center">A personal gym workout tracker for Android</p>
