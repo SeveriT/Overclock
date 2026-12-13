@@ -1,5 +1,17 @@
 {
   "_comment": "Release notes per versionName. Shown in the app's What's new popup (WhatsNew.kt) and used as the GitHub release notes by the githubRelease Gradle task. Newest version first. icon: favorite, share, navbar, chart, timer, weight, workout, calendar, home, settings, backup, update, bug, speed, star.",
+  "3.11.0": [
+    {
+      "icon": "timer",
+      "title": "Timer in the status bar",
+      "text": "While a workout is timed, a pill in the status bar shows your rest countdown, then how long you've rested past it, so you can see it from any app. Needs Android 16 or newer."
+    },
+    {
+      "icon": "workout",
+      "title": "Smaller plates",
+      "text": "The plate calculator has a Smallest plate choice: 2.5, 1.25 or 0.5 kg. Pick 0.5 kg for small jumps, or 2.5 kg if your gym has no 1.25 kg plates."
+    }
+  ],
   "3.10.2": [
     {
       "icon": "weight",

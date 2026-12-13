@@ -265,7 +265,18 @@ class TimerForegroundService : Service() {
             builder.addAction(R.drawable.ic_stat_timer, "Resume", button(ACTION_NOTIF_TOGGLE, 2))
         }
 
+        // Status bar chip (Android 16 "Live Update"): the system shows promoted ongoing notifications
+        // as a pill in the status bar. Short text only: the rest countdown, the time over it, or
+        // (before the first rest / while paused) the total time.
+        val chipText = when {
+            !isRunning || !lapActive -> timeString
+            lapSeconds >= lapDuration -> "+${formatElapsed(lapSeconds - lapDuration)}"
+            else -> formatElapsed(lapDuration - lapSeconds)
+        }
+
         return builder
+            .setRequestPromotedOngoing(true)
+            .setShortCriticalText(chipText)
             .setContentTitle(lapText)
             .setContentText((if (isRunning) "" else "Paused · ") + "Total $timeString")
             .setSmallIcon(R.drawable.ic_stat_timer)

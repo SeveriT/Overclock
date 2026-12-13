@@ -170,16 +170,18 @@ private const val PREF_PLATE_TARGET = "plate_target"
 private const val PREF_PLATE_BAR = "plate_bar"
 private const val PREF_PLATE_MAX = "plate_max"
 private const val PREF_PLATE_TYPE = "plate_type"
+private const val PREF_PLATE_MIN = "plate_min"
 
 /** Bumper or metal: changes only how the plates are drawn. */
 private enum class PlateType(val label: String) { Bumper("Bumper"), Metal("Metal") }
 private val MAX_PLATE_OPTIONS = listOf(25f, 20f)                     // gyms differ: some top out at 20 kg
-private val PLATES = listOf(25f, 20f, 15f, 10f, 5f, 2.5f, 1.25f)   // standard kg plates
+private val MIN_PLATE_OPTIONS = listOf(2.5f, 1.25f, 0.5f)           // smallest change plate the gym has
+private val PLATES = listOf(25f, 20f, 15f, 10f, 5f, 2.5f, 1.25f, 0.5f)   // standard kg plates
 private val BARS = listOf(20f, 15f)                                  // men's and women's Olympic bar
 
 /**
  * Standard bumper plate colours, so the drawing matches what's on the gym floor:
- * 25 red, 20 blue, 15 yellow, 10 green, 5 white; small change plates 2.5 and 1.25 chrome
+ * 25 red, 20 blue, 15 yellow, 10 green, 5 white; small change plates 2.5, 1.25 and 0.5 chrome
  * (as in the user's gym; IWF would make 2.5 red).
  */
 private val PLATE_COLORS = mapOf(
@@ -189,17 +191,18 @@ private val PLATE_COLORS = mapOf(
     10f to Color(0xFF2E9E4F),
     5f to Color(0xFFF2F2F2),
     2.5f to Color(0xFFB0B4BA),
-    1.25f to Color(0xFFB0B4BA)
+    1.25f to Color(0xFFB0B4BA),
+    0.5f to Color(0xFFB0B4BA)
 )
 
 /**
- * Plates for one side of the bar, heaviest first, using plates up to [biggest] kg
+ * Plates for one side of the bar, heaviest first, using plates from [smallest] up to [biggest] kg
  * (greedy works for standard plate sets).
  */
-private fun platesPerSide(target: Float, bar: Float, biggest: Float): List<Float> {
+private fun platesPerSide(target: Float, bar: Float, biggest: Float, smallest: Float): List<Float> {
     var remaining = (target - bar) / 2f
     val plates = mutableListOf<Float>()
-    for (plate in PLATES.filter { it <= biggest }) {
+    for (plate in PLATES.filter { it <= biggest && it >= smallest }) {
         while (remaining >= plate - 0.001f) {
             plates += plate
             remaining -= plate
@@ -217,15 +220,19 @@ internal fun PlateCalculatorContent(primaryColor: Color) {
     // A saved bar that's no longer offered (the old 10 kg option) falls back to 20 kg
     var bar by remember { mutableFloatStateOf(prefs.getFloat(PREF_PLATE_BAR, 20f).takeIf { it in BARS } ?: 20f) }
     var biggest by remember { mutableFloatStateOf(prefs.getFloat(PREF_PLATE_MAX, 25f)) }
+    var smallest by remember {
+        mutableFloatStateOf(prefs.getFloat(PREF_PLATE_MIN, 1.25f).takeIf { it in MIN_PLATE_OPTIONS } ?: 1.25f)
+    }
     var plateType by remember {
         mutableStateOf(PlateType.entries.find { it.name == prefs.getString(PREF_PLATE_TYPE, null) } ?: PlateType.Bumper)
     }
-    LaunchedEffect(target, bar, biggest, plateType) {
+    LaunchedEffect(target, bar, biggest, smallest, plateType) {
         prefs.edit().putString(PREF_PLATE_TARGET, target).putFloat(PREF_PLATE_BAR, bar)
-            .putFloat(PREF_PLATE_MAX, biggest).putString(PREF_PLATE_TYPE, plateType.name).apply()
+            .putFloat(PREF_PLATE_MAX, biggest).putFloat(PREF_PLATE_MIN, smallest)
+            .putString(PREF_PLATE_TYPE, plateType.name).apply()
     }
     val targetKg = target.toLeadFloat()
-    val plates = targetKg?.takeIf { it >= bar }?.let { platesPerSide(it, bar, biggest) }
+    val plates = targetKg?.takeIf { it >= bar }?.let { platesPerSide(it, bar, biggest, smallest) }
     val loaded = plates?.let { bar + 2f * it.sum() }
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
 
@@ -279,6 +286,25 @@ internal fun PlateCalculatorContent(primaryColor: Color) {
                 FilterChip(
                     selected = biggest == kg,
                     onClick = { biggest = kg },
+                    label = { Text("${formatWeight(kg)} kg") },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = primaryColor.copy(alpha = 0.2f),
+                        selectedLabelColor = primaryColor
+                    )
+                )
+            }
+        }
+
+        // Smallest change plate the gym has (1.25 kg or 0.5 kg plates for small jumps)
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            itemVerticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Smallest plate", style = MaterialTheme.typography.labelLarge, color = muted)
+            MIN_PLATE_OPTIONS.forEach { kg ->
+                FilterChip(
+                    selected = smallest == kg,
+                    onClick = { smallest = kg },
                     label = { Text("${formatWeight(kg)} kg") },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = primaryColor.copy(alpha = 0.2f),
@@ -342,7 +368,8 @@ private val BUMPER_SHAPES = mapOf(
     10f to (450f to 40f),
     5f to (450f to 28f),
     2.5f to (190f to 19f),     // small metal change plates
-    1.25f to (160f to 15f)
+    1.25f to (160f to 15f),
+    0.5f to (135f to 11f)
 )
 
 /** Metal (iron / calibrated) plates: 25 and 20 kg full size, then each lighter plate smaller. */
@@ -353,7 +380,8 @@ private val METAL_SHAPES = mapOf(
     10f to (325f to 17f),
     5f to (228f to 15f),
     2.5f to (190f to 13f),
-    1.25f to (160f to 11f)
+    1.25f to (160f to 11f),
+    0.5f to (135f to 9f)
 )
 
 // Olympic bar end (mm)

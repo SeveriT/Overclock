@@ -113,7 +113,7 @@ private val guideGroups = listOf(
             "Start and pause the session with the main button.",
             "Tap the ring after a set to start your rest. Until your first tap the ring waits and shows your rest time. It then counts down while the ring fills. Long-press the ring to stop the rest; it waits again until your next tap. Set the rest time with − and + while the timer runs.",
             "When the rest is up, the phone buzzes, and beeps in your headphones if they're connected, even with the screen off. Pick the sound in Settings → Timer. With Bluetooth headphones and no music playing, the beep comes about half a second after the buzz, so the headphones have woken up and you hear all of it. The ring stays full and the time counts up in your accent colour, showing how much longer you've rested.",
-            "The timer notification shows the rest countdown (or how far over you are) and the total time, with Start rest and Pause buttons, so you can use the timer from the lock screen without opening the app.",
+            "The timer notification shows the rest countdown (or how far over you are) and the total time, with Start rest and Pause buttons, so you can use the timer from the lock screen without opening the app. On Android 16 and newer the countdown also shows as a pill in the status bar.",
             "When you stop, save the session with a name and type, Resume, or discard it with the trash icon.",
             "Saving shows a summary: duration, sets and PBs today, and which gym day of the week it was."
         )),
@@ -175,7 +175,7 @@ private val guideGroups = listOf(
             "Open from the wrench icon in the top bar. One tool is open at a time.",
             "Schedule: tick off planned workouts, tap Reset for a new week, long-press an item to rename it.",
             "One-rep max: enter a weight and reps (or tap one of your exercises) for your estimated 1RM and a percentage table for working sets.",
-            "Plate calculator: enter a target weight and pick the bar to see the plates for each side.",
+            "Plate calculator: enter a target weight and pick the bar to see the plates for each side. Choose the biggest and smallest plate your gym has (down to 0.5 kg).",
             "Pace calculator: drag min/km or km/h and the other follows. Shows finish times and your 12-minute Cooper distance.",
             "Exercise names: rename an exercise everywhere at once, or merge two by renaming one to the other. Each rename can be undone."
         ))
