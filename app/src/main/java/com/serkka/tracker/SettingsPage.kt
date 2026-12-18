@@ -788,17 +788,22 @@ fun SettingsPage(
                 SettingsRow(
                     icon = Icons.Default.Feedback,
                     title = "Contact support",
-                    subtitle = "Send feedback or report a problem on GitHub",
+                    subtitle = "Email support@severi.net",
                     primaryColor = primaryColor,
                     onClick = {
-                        // New GitHub issue, pre-filled with what a bug report needs first.
-                        // Nothing is sent until the user submits it on GitHub.
+                        // Email draft pre-filled with what a bug report needs first. Nothing is
+                        // sent until the user sends it. No email app → a new GitHub issue instead.
                         val body = "\n\n---\nOverclock ${AppUpdater.installedVersion(context)} · " +
                             "Android ${android.os.Build.VERSION.RELEASE} · ${android.os.Build.MODEL}"
-                        val url = "https://github.com/SeveriT/Overclock/issues/new?body=${Uri.encode(body)}"
-                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }
+                        val email = Intent(Intent.ACTION_SENDTO, "mailto:".toUri())
+                            .putExtra(Intent.EXTRA_EMAIL, arrayOf("support@severi.net"))
+                            .putExtra(Intent.EXTRA_SUBJECT, "Overclock feedback")
+                            .putExtra(Intent.EXTRA_TEXT, body)
+                        val issue = "https://github.com/SeveriT/Overclock/issues/new?body=${Uri.encode(body)}"
+                        runCatching { context.startActivity(email) }
+                            .recoverCatching { context.startActivity(Intent(Intent.ACTION_VIEW, issue.toUri())) }
                             .onFailure {
-                                android.widget.Toast.makeText(context, "No browser found", android.widget.Toast.LENGTH_SHORT).show()
+                                android.widget.Toast.makeText(context, "No email app or browser found", android.widget.Toast.LENGTH_SHORT).show()
                             }
                     }
                 )
