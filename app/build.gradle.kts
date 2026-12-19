@@ -17,8 +17,8 @@ android {
         applicationId = "com.serkka.tracker"
         minSdk = 26
         targetSdk = 35
-        versionCode = 93
-        versionName = "3.11.1"
+        versionCode = 94
+        versionName = "3.12.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -167,9 +167,6 @@ dependencies {
     // Palette for extracting colors from album art
     implementation(libs.androidx.palette.ktx)
     implementation(libs.material.color.utilities)
-
-    // Google Play Billing
-    implementation(libs.billing.ktx)
 
     // Firebase (BOM 34+ folded the -ktx modules into the main artifacts)
     implementation(platform(libs.firebase.bom))

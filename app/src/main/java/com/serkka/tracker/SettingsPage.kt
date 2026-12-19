@@ -57,7 +57,6 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.CloudUpload
-import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Feedback
 import androidx.compose.material.icons.filled.FileOpen
@@ -146,9 +145,9 @@ fun SettingsPage(
     viewModel: WorkoutViewModel,
     topPadding: Dp,
     bottomPadding: Dp,
-    isSubscribed: Boolean = false,
-    onSubscribe: () -> Unit = {},
-    onRecheckWhitelist: () -> Unit = {}
+    isPremium: Boolean = false,
+    onUnlockPremium: () -> Unit = {},
+    onCheckPremium: (onDone: (Boolean) -> Unit) -> Unit = {}
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -189,7 +188,8 @@ fun SettingsPage(
         }
     }
 
-    // Google Sign-In for premium activation (email-only, no Drive scope)
+    // Google Sign-In to check Premium (email only, no Drive scope): makes the account the buyer
+    // paid with visible to the app, then checks it against the list
     val premiumGso = remember {
         GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
             .requestEmail()
@@ -203,8 +203,15 @@ fun SettingsPage(
             val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
             try {
                 task.getResult(ApiException::class.java)
-                onRecheckWhitelist()
-                Toast.makeText(context, "Checking premium status...", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "Checking Premium…", Toast.LENGTH_SHORT).show()
+                onCheckPremium { premium ->
+                    Toast.makeText(
+                        context,
+                        if (premium) "Premium unlocked. Thank you!"
+                        else "Not unlocked yet. It can take a day after you pay.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
             } catch (e: ApiException) {
                 Log.e("SettingsPage", "Premium sign-in failed: ${e.statusCode}", e)
                 Toast.makeText(context, "Sign-in failed", Toast.LENGTH_SHORT).show()
@@ -343,7 +350,7 @@ fun SettingsPage(
                     icon = cat.icon,
                     title = cat.title,
                     subtitle = when (cat) {
-                        SettingsCategory.Subscription -> if (isSubscribed) "Premium active" else "Free plan · unlock Drive backups"
+                        SettingsCategory.Premium -> if (isPremium) "Premium active" else "Free plan · unlock Drive backups"
                         SettingsCategory.Backup -> if (isGoogleSignedIn) "Drive linked · ${cat.subtitle}" else cat.subtitle
                         else -> cat.subtitle
                     },
@@ -632,21 +639,21 @@ fun SettingsPage(
                     SettingsRow(
                         icon = Icons.Default.CloudUpload,
                         title = "Back up to Drive now",
-                        subtitle = if (isSubscribed) "Also runs automatically once a week" else "Premium feature",
+                        subtitle = if (isPremium) "Also runs automatically once a week" else "Premium feature",
                         primaryColor = primaryColor,
-                        locked = !isSubscribed,
-                        onClick = { if (isSubscribed) performDriveBackup() else onSubscribe() }
+                        locked = !isPremium,
+                        onClick = { if (isPremium) performDriveBackup() else onUnlockPremium() }
                     )
                 } else {
                     SettingsRow(
                         icon = Icons.Default.AccountCircle,
                         title = "Connect Google Drive",
-                        subtitle = if (isSubscribed) "Sign in to enable weekly cloud backups" else "Premium feature",
+                        subtitle = if (isPremium) "Sign in to enable weekly cloud backups" else "Premium feature",
                         primaryColor = primaryColor,
-                        locked = !isSubscribed,
+                        locked = !isPremium,
                         onClick = {
-                            if (isSubscribed) googleSignInLauncher.launch(googleSignInClient.signInIntent)
-                            else onSubscribe()
+                            if (isPremium) googleSignInLauncher.launch(googleSignInClient.signInIntent)
+                            else onUnlockPremium()
                         }
                     )
                 }
@@ -693,8 +700,8 @@ fun SettingsPage(
         }
         }
 
-        // ── Subscription ──────────────────────────────────────────────────
-        SettingsCategory.Subscription -> {
+        // ── Premium ───────────────────────────────────────────────────────
+        SettingsCategory.Premium -> {
         item {
             Box(modifier = Modifier.fillMaxWidth().padding(horizontal = PageGutter)) {
                 Column(
@@ -706,57 +713,51 @@ fun SettingsPage(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Icon(
-                            if (isSubscribed) Icons.Default.CheckCircle else Icons.Default.Star,
+                            if (isPremium) Icons.Default.CheckCircle else Icons.Default.Star,
                             null,
-                            tint = if (isSubscribed) TrackerColors.Green else primaryColor,
+                            tint = if (isPremium) TrackerColors.Green else primaryColor,
                             modifier = Modifier.size(24.dp)
                         )
                         Text(
-                            if (isSubscribed) "Premium Active" else "Free Plan",
+                            if (isPremium) "Premium active" else "Free plan",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
                     }
 
-                    if (!isSubscribed) {
+                    if (isPremium) {
                         Text(
-                            "Subscribe to unlock Drive backups.",
+                            "Weekly Google Drive backups are on. Thanks for supporting Overclock!",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        Text(
+                            "Premium unlocks weekly Google Drive backups. Pay ${PremiumManager.MIN_PRICE} or more once with PayPal, and it's yours for good.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         // The one filled button on this screen: it's the page's primary action
                         val subInteraction = remember { MutableInteractionSource() }
                         Button(
-                            onClick = onSubscribe,
+                            onClick = onUnlockPremium,
                             interactionSource = subInteraction,
                             modifier = Modifier.fillMaxWidth().bounceClick(subInteraction),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = primaryColor,
                                 contentColor = MaterialTheme.colorScheme.surface
                             )
-                        ) { Text("Subscribe") }
+                        ) { Text("Unlock Premium") }
                     }
                 }
             }
         }
-        item {
-            if (isSubscribed) {
-                SettingsRow(
-                    icon = Icons.Default.CreditCard,
-                    title = "Manage subscription",
-                    subtitle = "Opens Google Play",
-                    primaryColor = primaryColor,
-                    onClick = {
-                        context.startActivity(
-                            Intent(Intent.ACTION_VIEW, "https://play.google.com/store/account/subscriptions".toUri())
-                        )
-                    }
-                )
-            } else {
+        if (!isPremium) {
+            item {
                 SettingsRow(
                     icon = Icons.Default.AccountCircle,
-                    title = "Have a premium account?",
-                    subtitle = "Sign in with Google to activate it",
+                    title = "Already paid?",
+                    subtitle = "Sign in with the Google account you wrote in the PayPal note",
                     primaryColor = primaryColor,
                     onClick = { premiumSignInLauncher.launch(premiumSignInClient.signInIntent) }
                 )
@@ -875,7 +876,7 @@ private enum class SettingsCategory(
     Timer("Timer", "Rest beep and heart rate strap", Icons.Default.Timer),
     Permissions("Permissions", "Notifications, music, steps, Bluetooth and battery", Icons.Default.Security),
     Backup("Backup & data", "Backups, settings export and clearing data", Icons.Default.Backup),
-    Subscription("Subscription", "Premium and Drive backups", Icons.Default.WorkspacePremium),
+    Premium("Premium", "Weekly Google Drive backups", Icons.Default.WorkspacePremium),
     Help("Help", "User guide, updates and support", Icons.AutoMirrored.Filled.HelpOutline)
 }
 
@@ -900,7 +901,7 @@ private fun SettingsCategoryHeader(title: String, onBack: () -> Unit) {
  * Standard settings row: accent icon, title, one-line subtitle, chevron. Full-bleed and
  * tappable, like Android's own Settings. [destructive] turns icon + title red; [locked]
  * (premium-only) dims the row and swaps the chevron for a lock while staying tappable
- * (it opens the subscription offer).
+ * (it opens the Premium offer).
  */
 @Composable
 private fun SettingsRow(

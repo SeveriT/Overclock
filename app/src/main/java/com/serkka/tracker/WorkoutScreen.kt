@@ -4,8 +4,8 @@ package com.serkka.tracker
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.Intent
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -121,6 +121,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
+import androidx.core.net.toUri
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -163,7 +164,7 @@ fun WorkoutScreen(
     viewModel: WorkoutViewModel,
     themeViewModel: ThemeViewModel = viewModel(),
     timerViewModel: WorkoutTimerViewModel = viewModel(),
-    subscriptionViewModel: SubscriptionViewModel = viewModel(),
+    premiumViewModel: PremiumViewModel = viewModel(),
     stepsViewModel: StepsViewModel = viewModel()
 ) {
     val coroutineScope = rememberCoroutineScope()
@@ -182,9 +183,8 @@ fun WorkoutScreen(
             if (result == SnackbarResult.ActionPerformed) onUndo()
         }
     }
-    val isSubscribed by subscriptionViewModel.isSubscribed.collectAsState()
-    var showSubscriptionDialog by remember { mutableStateOf(false) }
-    val activity = LocalActivity.current
+    val isPremium by premiumViewModel.isPremium.collectAsState()
+    var showPremiumDialog by remember { mutableStateOf(false) }
 
     val ctx = LocalContext.current
     val trackerPrefs = remember { PreferencesManager.getInstance(ctx).tracker }
@@ -195,7 +195,7 @@ fun WorkoutScreen(
     }
 
     LaunchedEffect(Unit) {
-        subscriptionViewModel.refreshStatus()
+        premiumViewModel.refresh()
     }
     val navController = rememberNavController()
     val currentBackStackEntry by navController.currentBackStackEntryAsState()
@@ -614,9 +614,9 @@ fun WorkoutScreen(
                         viewModel = viewModel,
                         topPadding = 0.dp,
                         bottomPadding = contentBottomPadding,
-                        isSubscribed = isSubscribed,
-                        onSubscribe = { showSubscriptionDialog = true },
-                        onRecheckWhitelist = { subscriptionViewModel.recheckWhitelist() }
+                        isPremium = isPremium,
+                        onUnlockPremium = { showPremiumDialog = true },
+                        onCheckPremium = { onDone -> premiumViewModel.checkNow(onDone) }
                     )
                 }
             }
@@ -1490,15 +1490,14 @@ fun WorkoutScreen(
                 modifier = Modifier.align(Alignment.BottomCenter)
             )
 
-            // ── Subscription dialog ──────────────────────────────────────
-            if (showSubscriptionDialog) {
-                SubscriptionDialog(
-                    onDismiss = { showSubscriptionDialog = false },
-                    onSubscribe = {
-                        showSubscriptionDialog = false
-                        activity?.let { act -> subscriptionViewModel.launchPurchase(act) }
+            // ── Premium dialog ───────────────────────────────────────────
+            if (showPremiumDialog) {
+                PremiumDialog(
+                    onDismiss = { showPremiumDialog = false },
+                    onPay = {
+                        showPremiumDialog = false
+                        ctx.startActivity(Intent(Intent.ACTION_VIEW, PremiumManager.PAYPAL_URL.toUri()))
                     },
-                    formattedPrice = subscriptionViewModel.getFormattedPrice(),
                     primaryColor = primaryColor
                 )
             }

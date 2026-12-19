@@ -1,5 +1,17 @@
 {
   "_comment": "Release notes per versionName. Shown in the app's What's new popup (WhatsNew.kt) and used as the GitHub release notes by the githubRelease Gradle task. Newest version first. icon: favorite, share, navbar, chart, timer, weight, workout, calendar, home, settings, backup, update, bug, speed, star.",
+  "3.12.0": [
+    {
+      "icon": "star",
+      "title": "Premium with PayPal",
+      "text": "Premium (weekly Google Drive backups) is now €2 or more, paid once with PayPal instead of a monthly subscription. Write your Google account in the payment note; once it's unlocked, sign in under Settings → Premium → Already paid?."
+    },
+    {
+      "icon": "settings",
+      "title": "No ad IDs at all",
+      "text": "Overclock also dropped Android's newer Privacy Sandbox ad ID and ad attribution permissions, so it can't read an advertising ID of any kind."
+    }
+  ],
   "3.11.1": [
     {
       "icon": "settings",

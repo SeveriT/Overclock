@@ -2,7 +2,7 @@
 # so these rules are not applied today. They are kept minimal and correct so that turning
 # minification on later works without broad "keep everything" rules.
 #
-# Not needed here: Room, Firebase, Google Play Billing, Compose, Coil and Kotlin ship their
+# Not needed here: Room, Firebase, Compose, Coil and Kotlin ship their
 # own consumer rules inside their AARs.
 
 # ── Readable stack traces ─────────────────────────────────────────────────────
