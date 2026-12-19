@@ -1,5 +1,12 @@
 {
   "_comment": "Release notes per versionName. Shown in the app's What's new popup (WhatsNew.kt) and used as the GitHub release notes by the githubRelease Gradle task. Newest version first. icon: favorite, share, navbar, chart, timer, weight, workout, calendar, home, settings, backup, update, bug, speed, star.",
+  "3.11.1": [
+    {
+      "icon": "settings",
+      "title": "No advertising ID",
+      "text": "Overclock no longer reads your phone's advertising ID. It never showed ads, and now Firebase can't collect the ID either."
+    }
+  ],
   "3.11.0": [
     {
       "icon": "timer",
