@@ -1,5 +1,12 @@
 {
   "_comment": "Release notes per versionName. Shown in the app's What's new popup (WhatsNew.kt) and used as the GitHub release notes by the githubRelease Gradle task. Newest version first. icon: favorite, share, navbar, chart, timer, weight, workout, calendar, home, settings, backup, update, bug, speed, star.",
+  "3.12.1": [
+    {
+      "icon": "bug",
+      "title": "Full time on the Timer tab",
+      "text": "After the first hour, the Timer tab showed only the hours. It shows hours and minutes again, like 1h 05."
+    }
+  ],
   "3.12.0": [
     {
       "icon": "star",
