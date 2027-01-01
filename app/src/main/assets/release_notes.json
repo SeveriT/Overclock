@@ -1,5 +1,32 @@
 {
   "_comment": "Release notes per versionName. Shown in the app's What's new popup (WhatsNew.kt) and used as the GitHub release notes by the githubRelease Gradle task. Newest version first. icon: favorite, share, navbar, chart, timer, weight, workout, calendar, home, settings, backup, update, bug, speed, star.",
+  "3.13.0": [
+    {
+      "icon": "timer",
+      "title": "Outdoor workouts with GPS",
+      "text": "The Timer asks what you're going to do. Runs, rides, walks, hikes and other outdoor workouts record the route and show time, distance, pace and heart rate as you go."
+    },
+    {
+      "icon": "share",
+      "title": "Your own training server",
+      "text": "If you run your own training log, add its address under Settings → Backup & data. Sessions, sets, body weight, steps, the checklist and the accent colour then sync with it, and its activities show in Sessions and the Calendar. Off unless you set it up."
+    },
+    {
+      "icon": "calendar",
+      "title": "Your whole history in the Calendar",
+      "text": "The Calendar goes back to your first activity and marks in red the week a streak ended. Tap the weekly streak on Home to open it."
+    },
+    {
+      "icon": "home",
+      "title": "This Week on Home",
+      "text": "A new card shows everything you've done this week, every sport included, with the gym counted once a day."
+    },
+    {
+      "icon": "star",
+      "title": "A save message that fits",
+      "text": "After a run or a ride, the message names the sport and its distance, like \"2nd run this week\", instead of counting gym days."
+    }
+  ],
   "3.12.1": [
     {
       "icon": "bug",
