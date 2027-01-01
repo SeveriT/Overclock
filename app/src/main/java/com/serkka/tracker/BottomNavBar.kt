@@ -59,7 +59,7 @@ import kotlin.math.roundToInt
 /** A bottom bar tab: the route it opens, its icon and its name (read out by TalkBack). */
 internal data class NavTab(val route: String, val icon: ImageVector, val label: String)
 
-/** The button next to the tabs: add something on pages that have an add sheet, otherwise Settings. */
+/** The button next to the tabs: add something on pages that have an add sheet, the heart rate strap on the Timer, otherwise Settings. */
 internal data class NavFab(val icon: ImageVector, val description: String, val onClick: () -> Unit)
 
 /** Height of the bar's row (tabs pill and button), without the system navigation bar below it. */

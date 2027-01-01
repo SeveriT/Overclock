@@ -42,6 +42,14 @@ class WorkoutTimerViewModel(private val app: Application) : AndroidViewModel(app
     )
     val lapDurationSeconds: StateFlow<Long> = _lapDurationSeconds
 
+    // Above init: recoverTimerState sets both
+    private val _selectedType = MutableStateFlow(workoutActivityTypes[0])
+    val selectedType: StateFlow<WorkoutActivityType> = _selectedType
+
+    /** Chosen before the start: an outdoor workout, which records its route. Null = gym, back to that after each workout. */
+    private val _outdoorType = MutableStateFlow<WorkoutActivityType?>(null)
+    val outdoorType: StateFlow<WorkoutActivityType?> = _outdoorType
+
     init {
         recoverTimerState()
         // Start rest / Pause / Resume buttons in the timer notification (TimerForegroundService)
@@ -65,8 +73,11 @@ class WorkoutTimerViewModel(private val app: Application) : AndroidViewModel(app
     private val _startDateTime = MutableStateFlow<LocalDateTime?>(null)
     val startDateTime: StateFlow<LocalDateTime?> = _startDateTime
 
-    private val _selectedType = MutableStateFlow(workoutActivityTypes[0])
-    val selectedType: StateFlow<WorkoutActivityType> = _selectedType
+    fun setOutdoorType(type: WorkoutActivityType?) {
+        if (_hasStarted.value) return
+        _outdoorType.value = type
+        _selectedType.value = type ?: workoutActivityTypes[0]
+    }
 
     // ── Upload dialog state (also outlives navigation) ────────────────────────
     private val _showUploadDialog = MutableStateFlow(false)
@@ -91,6 +102,8 @@ class WorkoutTimerViewModel(private val app: Application) : AndroidViewModel(app
     fun start() {
         val firstStart = !_hasStarted.value
         if (firstStart) {
+            // Location was taken away since it was chosen: back to the gym timer
+            if (_outdoorType.value != null && !RouteRecorder.hasPermission(app)) setOutdoorType(null)
             _startDateTime.value = LocalDateTime.now()
             _hasStarted.value = true
             _restStarted.value = false
@@ -145,6 +158,7 @@ class WorkoutTimerViewModel(private val app: Application) : AndroidViewModel(app
         tickJob?.cancel()
         tickJob = null
         HeartRateMonitor.pauseRecording()
+        if (_outdoorType.value != null) RouteRecorder.pause()
         pauseTimerService()
         if (_hasStarted.value) syncLapToService()
     }
@@ -154,6 +168,7 @@ class WorkoutTimerViewModel(private val app: Application) : AndroidViewModel(app
     }
 
     fun lap() {
+        if (_outdoorType.value != null) return   // no rests outdoors
         vibrateLap()
         if (_isRunning.value) {
             _restStarted.value = true   // the first tap starts the ring
@@ -209,6 +224,8 @@ class WorkoutTimerViewModel(private val app: Application) : AndroidViewModel(app
         pause()
         stopTimerService()
         HeartRateMonitor.discardRecording()   // a saved workout has already taken its samples
+        if (_outdoorType.value != null) RouteRecorder.discard(app)   // and its route
+        _outdoorType.value      = null
         _hasStarted.value       = false
         _restStarted.value      = false
         _elapsedSeconds.value   = 0L
@@ -243,6 +260,7 @@ class WorkoutTimerViewModel(private val app: Application) : AndroidViewModel(app
     private fun startTimerService() {
         val intent = serviceIntent(TimerForegroundService.ACTION_START)
             .putExtra(TimerForegroundService.EXTRA_ELAPSED, _elapsedSeconds.value)
+            .putExtra(TimerForegroundService.EXTRA_OUTDOOR_TYPE, _outdoorType.value?.typeId)
         app.startForegroundService(intent)
     }
 
@@ -253,6 +271,7 @@ class WorkoutTimerViewModel(private val app: Application) : AndroidViewModel(app
     private fun resumeTimerService() {
         val intent = serviceIntent(TimerForegroundService.ACTION_RESUME)
             .putExtra(TimerForegroundService.EXTRA_ELAPSED, _elapsedSeconds.value)
+            .putExtra(TimerForegroundService.EXTRA_OUTDOOR_TYPE, _outdoorType.value?.typeId)
         app.startService(intent)
     }
 
@@ -274,6 +293,9 @@ class WorkoutTimerViewModel(private val app: Application) : AndroidViewModel(app
     private fun recoverTimerState() {
         val prefs = app.getSharedPreferences("timer_state", android.content.Context.MODE_PRIVATE)
         if (!prefs.getBoolean("active", false)) return
+
+        val outdoorId = prefs.getString(TimerForegroundService.PREF_OUTDOOR_TYPE, null)
+        setOutdoorType(outdoorActivityTypes.firstOrNull { it.typeId == outdoorId })
 
         val savedElapsed = prefs.getLong("elapsed_seconds", 0L)
         val savedTimestamp = prefs.getLong("timestamp", 0L)

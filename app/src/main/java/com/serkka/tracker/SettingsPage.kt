@@ -52,6 +52,7 @@ import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.BatteryFull
 import androidx.compose.material.icons.filled.Bluetooth
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudOff
@@ -160,6 +161,8 @@ fun SettingsPage(
     var showDeleteConfirmDialog by remember { mutableStateOf(false) }
     var showUserGuide by remember { mutableStateOf(false) }
     var showHeartRateSheet by remember { mutableStateOf(false) }
+    var showHomeserverSheet by remember { mutableStateOf(false) }
+    var homeserverSummary by remember { mutableStateOf(HomeserverSync.summary(context)) }
 
     // ── Google Sign-In ────────────────────────────────────────────────────────
     val gso = remember {
@@ -672,6 +675,13 @@ fun SettingsPage(
                     onClick = { restoreLauncher.launch(arrayOf("*/*")) }
                 )
                 SettingsRow(
+                    icon = Icons.Default.CloudSync,
+                    title = "Homeserver",
+                    subtitle = homeserverSummary,
+                    primaryColor = primaryColor,
+                    onClick = { showHomeserverSheet = true }
+                )
+                SettingsRow(
                     icon = Icons.Default.IosShare,
                     title = "Export settings",
                     subtitle = "Theme, timer, music, goals and app icon. No workouts, weigh-ins or notes",
@@ -861,6 +871,21 @@ fun SettingsPage(
     if (showHeartRateSheet) {
         HeartRateSheet(primaryColor = primaryColor, onDismiss = { showHeartRateSheet = false })
     }
+
+    if (showHomeserverSheet) {
+        HomeserverSheet(
+            primaryColor = primaryColor,
+            onDismiss = { showHomeserverSheet = false },
+            onSave = { address ->
+                showHomeserverSheet = false
+                coroutineScope.launch {
+                    val result = HomeserverSync.connect(context, address)
+                    homeserverSummary = HomeserverSync.summary(context)
+                    Toast.makeText(context, result, Toast.LENGTH_LONG).show()
+                }
+            }
+        )
+    }
 }
 
 // ── Categories ───────────────────────────────────────────────────────────────
@@ -1037,6 +1062,7 @@ private fun PermissionsCard(primaryColor: Color) {
         mutableStateOf(isIgnoringBatteryOptimizations(context))
     }
     var bluetoothGranted by remember { mutableStateOf(HeartRateMonitor.hasPermissions(context)) }
+    var locationGranted by remember { mutableStateOf(RouteRecorder.hasPermission(context)) }
 
     // Re-check on resume (user may have toggled in system settings)
     DisposableEffect(lifecycleOwner) {
@@ -1050,6 +1076,7 @@ private fun PermissionsCard(primaryColor: Color) {
                     ) == PackageManager.PERMISSION_GRANTED
                 batteryOptIgnored = isIgnoringBatteryOptimizations(context)
                 bluetoothGranted = HeartRateMonitor.hasPermissions(context)
+                locationGranted = RouteRecorder.hasPermission(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -1060,6 +1087,10 @@ private fun PermissionsCard(primaryColor: Color) {
     val bluetoothLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { bluetoothGranted = HeartRateMonitor.hasPermissions(context) }
+
+    val locationLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { locationGranted = RouteRecorder.hasPermission(context) }
 
     val notificationLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -1141,6 +1172,16 @@ private fun PermissionsCard(primaryColor: Color) {
                 granted = bluetoothGranted,
                 primaryColor = primaryColor,
                 onGrant = { bluetoothLauncher.launch(HeartRateMonitor.requiredPermissions()) },
+                onRevoke = { openAppInfo(context) }
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            SettingsPermissionRow(
+                icon = Icons.Default.LocationOn,
+                label = "Location",
+                description = "Route of outdoor workouts",
+                granted = locationGranted,
+                primaryColor = primaryColor,
+                onGrant = { locationLauncher.launch(RouteRecorder.permissions) },
                 onRevoke = { openAppInfo(context) }
             )
         }

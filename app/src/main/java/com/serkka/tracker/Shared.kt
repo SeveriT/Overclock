@@ -147,12 +147,12 @@ internal fun getIconForActivity(type: String, name: String? = null): ImageVector
     }
     return when (type) {
         "WeightTraining" -> ImageVector.vectorResource(R.drawable.ic_weight_training)
-        "Run"            -> ImageVector.vectorResource(R.drawable.ic_activity_run)
+        "Run", "VirtualRun" -> ImageVector.vectorResource(R.drawable.ic_activity_run)
         "TrailRun"       -> ImageVector.vectorResource(R.drawable.ic_activity_trail_run)
-        "Ride"           -> ImageVector.vectorResource(R.drawable.ic_activity_ride)
+        "Ride", "MountainBikeRide", "GravelRide", "EBikeRide", "EMountainBikeRide", "VirtualRide" -> ImageVector.vectorResource(R.drawable.ic_activity_ride)
         "Swim"           -> ImageVector.vectorResource(R.drawable.ic_activity_swim)
         "Walk"           -> ImageVector.vectorResource(R.drawable.ic_activity_walk)
-        "Hike"           -> ImageVector.vectorResource(R.drawable.ic_activity_hike)
+        "Hike", "Mountaineering" -> ImageVector.vectorResource(R.drawable.ic_activity_hike)
         "Cardio"         -> ImageVector.vectorResource(R.drawable.ic_activity_run)
         else             -> ImageVector.vectorResource(R.drawable.ic_activity_workout)
     }

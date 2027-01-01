@@ -110,15 +110,16 @@ private val guideGroups = listOf(
             "Search with the magnifier or by pulling down at the top of the list. Your most-logged exercises appear as quick filters."
         )),
         GuideTopic(Icons.Default.Timer, "Workout timer", "Session time and rest between sets", listOf(
-            "Start and pause the session with the main button.",
+            "Press the main button and pick what you're going to do. The gym starts right away. The same button pauses the session.",
             "Tap the ring after a set to start your rest. Until your first tap the ring waits and shows your rest time. It then counts down while the ring fills. Long-press the ring to stop the rest; it waits again until your next tap. Set the rest time with − and + while the timer runs.",
             "When the rest is up, the phone buzzes, and beeps in your headphones if they're connected, even with the screen off. Pick the sound in Settings → Timer. With Bluetooth headphones and no music playing, the beep comes about half a second after the buzz, so the headphones have woken up and you hear all of it. The ring stays full and the time counts up in your accent colour, showing how much longer you've rested.",
+            "For a run, ride, walk, hike or ski, pick it when Start asks. The ring then makes way for time, distance, pace and heart rate, with the GPS accuracy below. Wait for GPS, then press Start. The route is recorded with the screen off too, and Pause keeps the break out of it.",
             "The timer notification shows the rest countdown (or how far over you are) and the total time, with Start rest and Pause buttons, so you can use the timer from the lock screen without opening the app. On Android 16 and newer the countdown also shows as a pill in the status bar.",
             "When you stop, save the session with a name and type, Resume, or discard it with the trash icon.",
             "Saving shows a summary: duration, sets and PBs today, and which gym day of the week it was."
         )),
         GuideTopic(Icons.Default.MonitorHeart, "Heart rate", "Bluetooth strap on the timer", listOf(
-            "Tap the heart under the ring on the timer to connect a strap. Works with straps and watches that broadcast standard Bluetooth heart rate (Polar, Garmin, Wahoo, Coospo and others).",
+            "On the Timer, tap the heart next to the bottom bar to connect a strap. During a workout, tap the heart rate itself. Works with straps and watches that broadcast standard Bluetooth heart rate (Polar, Garmin, Wahoo, Coospo and others).",
             "Put the strap on before scanning: most only broadcast when they feel a heartbeat.",
             "Your strap is remembered and reconnects by itself whenever you open the timer.",
             "While the timer runs, heart rate is recorded every 5 seconds (paused time isn't). The session saves average, max and the full graph.",
@@ -140,7 +141,7 @@ private val guideGroups = listOf(
     )),
     GuideGroup("Progress", listOf(
         GuideTopic(Icons.Default.Home, "Home", "Your week at a glance", listOf(
-            "Weekly streak, Last 30 Days stats, latest weight and steps.",
+            "Weekly streak (tap it to open the Calendar), Last 30 Days stats, latest weight and steps.",
             "Steps and latest weight with full-width charts.",
             "Last 30 Days compares gym days, average RPE, sets × reps and volume with the previous 30 days.",
             "Hide a section with its eye-off icon; bring it back from the top bar."
@@ -159,9 +160,10 @@ private val guideGroups = listOf(
             "Drag the chart to scroll and pinch to zoom: from 1 week up to 10 weeks on screen. It opens at 6 weeks.",
             "Tap the weight labels on the left of the chart to set its range."
         )),
-        GuideTopic(Icons.Default.CalendarMonth, "Calendar", "A year of training days", listOf(
-            "Compact month grids for the last 12 months.",
-            "Days with a workout or session get an accent circle; today has a ring."
+        GuideTopic(Icons.Default.CalendarMonth, "Calendar", "All your training days", listOf(
+            "Compact month grids all the way back to your first activity.",
+            "Days with a workout or session get an accent circle; today has a ring.",
+            "A red circle marks the Sunday when a weekly streak ended, after a whole week without a workout."
         )),
         GuideTopic(Icons.AutoMirrored.Filled.DirectionsWalk, "Step counter", "Daily steps with a goal", listOf(
             "Counts steps with your phone's built-in sensor.",
@@ -191,6 +193,7 @@ private val guideGroups = listOf(
             "Save local backup creates a .zip with your workouts and step history.",
             "Google Drive backups run automatically once a week (Premium). Settings shows the countdown.",
             "Restore from backup replaces your current data with a backup file.",
+            "Homeserver sends every session, with its route and heart rate, to a training log on your own server, and shows the rest of that log in Sessions, the Calendar and Home. Those activities are read-only here; tap one to open its page on the server. Save the server's address and it works by itself.",
             "Export settings saves just your settings (theme, timer, music, goals, app icon) without any training data; Import settings puts them on another phone or after a reinstall."
         )),
         GuideTopic(Icons.Default.SystemUpdate, "Updates", "New versions straight from GitHub", listOf(
@@ -206,6 +209,7 @@ private val guideGroups = listOf(
             "Activity Recognition: the step counter.",
             "Unrestricted Battery: keeps step counting running in the background.",
             "Bluetooth: connecting a heart rate strap (on Android 11 and older, scanning also needs location).",
+            "Location: the route of outdoor workouts, only while one is on or about to start.",
             "Manage them in Settings → Permissions; status updates when you return from system settings."
         )),
         GuideTopic(Icons.Default.Restore, "Undo & clearing data", "Mistakes are easy to reverse", listOf(

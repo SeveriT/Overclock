@@ -18,6 +18,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -110,6 +111,7 @@ fun SummaryPage(
     primaryColor: Color,
     onNavigateToWeightTracking: () -> Unit,
     onNavigateToSessions: () -> Unit,
+    onNavigateToCalendar: () -> Unit,
     listState: LazyListState = rememberLazyListState(),
     topPadding: Dp = 0.dp,
     bottomPadding: Dp = 16.dp,
@@ -242,10 +244,13 @@ fun SummaryPage(
         // No page gutter: panels carry PageGutter themselves, list rows run full-bleed.
         contentPadding = PaddingValues(top = 4.dp, bottom = bottomPadding)
     ) {
-            // ── Weekly streak dots ────────────────────────────────────────────
+            // ── Weekly streak dots (tap: Calendar) ────────────────────────────
             item {
                 FlatSection(
-                    modifier = Modifier.fillMaxWidth().animateContentSize()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClickLabel = "Open calendar", onClick = onNavigateToCalendar)
+                        .animateContentSize()
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),

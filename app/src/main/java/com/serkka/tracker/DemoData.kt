@@ -21,6 +21,7 @@ object DemoData {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (prefs.getBoolean(KEY_SEEDED, false)) return
         prefs.edit().putBoolean(KEY_SEEDED, true).apply()
+        HomeserverSync.skipUntilNow(context)   // demo sessions never go to the user's server
         seedInternal(repository)
         seedSteps(context)
         // Height, so the Weight page shows BMI

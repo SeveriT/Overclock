@@ -33,6 +33,7 @@ import androidx.compose.material.icons.automirrored.filled.Notes
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.Bluetooth
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudUpload
@@ -152,6 +153,12 @@ fun WelcomeScreen(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { bluetoothGranted = HeartRateMonitor.hasPermissions(context) }
 
+    // Location (route of outdoor workouts)
+    var locationGranted by remember { mutableStateOf(RouteRecorder.hasPermission(context)) }
+    val locationLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { locationGranted = RouteRecorder.hasPermission(context) }
+
     // Re-check on resume (user may have toggled in system settings)
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -165,6 +172,7 @@ fun WelcomeScreen(
                     ) == PackageManager.PERMISSION_GRANTED
                 batteryOptIgnored = isIgnoringBatteryOptimizations(context)
                 bluetoothGranted = HeartRateMonitor.hasPermissions(context)
+                locationGranted = RouteRecorder.hasPermission(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -292,6 +300,15 @@ fun WelcomeScreen(
             granted = bluetoothGranted,
             primaryColor = primaryColor,
             onEnable = { bluetoothLauncher.launch(HeartRateMonitor.requiredPermissions()) }
+        )
+
+        PermissionRow(
+            icon = Icons.Default.LocationOn,
+            label = "Location",
+            description = "Only for the route of outdoor workouts",
+            granted = locationGranted,
+            primaryColor = primaryColor,
+            onEnable = { locationLauncher.launch(RouteRecorder.permissions) }
         )
 
         Spacer(modifier = Modifier.height(16.dp))

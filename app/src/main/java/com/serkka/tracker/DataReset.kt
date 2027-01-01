@@ -23,6 +23,8 @@ internal object DataReset {
         // A running timer is part of the data: stop it and forget its saved state
         runCatching { context.stopService(Intent(context, TimerForegroundService::class.java)) }
 
+        RouteRecorder.discard(context)
+
         WorkoutDatabase.getDatabase(context).close()
         WorkoutDatabase.resetInstance()
         val dbPath = context.getDatabasePath("workout_db").path
@@ -34,6 +36,7 @@ internal object DataReset {
                 val demoWasLoaded = appPrefs.getBoolean("demo_seeded", false)
                 context.getSharedPreferences("step_counter", Context.MODE_PRIVATE).edit().clear().commit()
                 context.getSharedPreferences("timer_state", Context.MODE_PRIVATE).edit().clear().commit()
+                HomeserverSync.forgetSent(context)   // session ids start over
                 // Welcome screen again, with its Try with demo data button
                 appPrefs.edit().remove("demo_seeded").remove("welcome_skip").commit()
                 // The demo sets a height for BMI; a real one the user typed stays

@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -91,7 +92,7 @@ fun WorkoutTimerScreen(
     timerViewModel: WorkoutTimerViewModel,
     bottomPadding: Dp = 0.dp,
     topPadding: Dp,
-    onSaveLocally: (name: String, type: String, startEpochMs: Long, durationSeconds: Int, hrSamples: List<Int>) -> Unit = { _, _, _, _, _ -> }
+    onSaveLocally: (name: String, type: String, startEpochMs: Long, durationSeconds: Int, hrSamples: List<Int>, routeFile: java.io.File?) -> Unit = { _, _, _, _, _, _ -> }
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -106,6 +107,8 @@ fun WorkoutTimerScreen(
     val showUploadDialog by timerViewModel.showUploadDialog.collectAsState()
     val activityName by timerViewModel.activityName.collectAsState()
     val startDateTime by timerViewModel.startDateTime.collectAsState()
+    val outdoorType by timerViewModel.outdoorType.collectAsState()
+    val route by RouteRecorder.live.collectAsState()
 
 
     val timeString = formatElapsed(elapsedSeconds)
@@ -209,6 +212,18 @@ fun WorkoutTimerScreen(
     }
 
 
+    // Start asks what you're going to do. The gym starts right away; an outdoor activity first shows its
+    // own screen, so GPS can find you before you press Start again.
+    var showKindSheet by remember { mutableStateOf(false) }
+    val pickOutdoor = rememberLocationGate(onReady = timerViewModel::setOutdoorType)
+    if (showKindSheet) {
+        WorkoutKindSheet(
+            primaryColor = primaryColor,
+            onPick = { type -> if (type == null) timerViewModel.start() else pickOutdoor(type) },
+            onDismiss = { showKindSheet = false }
+        )
+    }
+
     // ── Layout ────────────────────────────────────────────────────────────────
     Column(
         modifier = Modifier
@@ -222,22 +237,34 @@ fun WorkoutTimerScreen(
 
         Spacer(modifier = Modifier.weight(0.25f))
 
-        Box(contentAlignment = Alignment.TopCenter) {
+        val outdoor = outdoorType
+        Box(contentAlignment = Alignment.Center) {
             Text(
-                text = if (hasStarted) timeString else "",
+                // Always there, so nothing below moves; outdoors the time is one of the stats
+                text = if (hasStarted && outdoor == null) timeString else "",
                 style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = if (hasStarted) 50.sp else 50.sp,
                 letterSpacing = if (hasStarted) 2.sp else 0.sp,
                 color = if (hasStarted) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurface
             )
+            if (outdoor != null) Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    getIconForActivity(outdoor.typeId, outdoor.label),
+                    contentDescription = null,
+                    tint = primaryColor,
+                    modifier = Modifier.size(28.dp)
+                )
+                Spacer(Modifier.width(12.dp))
+                Text(outdoor.label, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            }
             // Extra line for marathon sessions (Extras.kt). Offset overlay, so the ring doesn't move.
-            if (elapsedSeconds >= 3 * 3600) {
+            if (elapsedSeconds >= 3 * 3600 && outdoor == null) {
                 Text(
                     "Did you move in here?",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.offset(y = 64.dp)
+                    modifier = Modifier.align(Alignment.TopCenter).offset(y = 64.dp)
                 )
             }
         }
@@ -245,10 +272,17 @@ fun WorkoutTimerScreen(
 
         Spacer(modifier = Modifier.weight(0.25f))
 
-        // ── Ring + time display ───────────────────────────────────────────────
+        // ── Ring + time display, or the outdoor stats in the same space ───────
         val screenHeight = LocalConfiguration.current.screenHeightDp.dp
         val ringSize = (screenHeight * 0.38f).coerceIn(200.dp, 320.dp)
-        Box(
+        if (outdoor != null) OutdoorStats(
+            type = outdoor,
+            elapsedSeconds = elapsedSeconds,
+            hasStarted = hasStarted,
+            onHeartRateClick = { showHeartRateSheet = true },
+            modifier = Modifier.fillMaxWidth().height(ringSize)
+        )
+        else Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .size(ringSize)
@@ -363,39 +397,37 @@ fun WorkoutTimerScreen(
             }
         }
 
-        // Live heart rate between the ring and the controls, outside the ring so it doesn't catch
+        // Live heart rate (outdoors: GPS accuracy) between the ring and the controls, outside the ring so it doesn't catch
         // lap taps. Its own fixed slot: with the music widget showing, the weighted spacers are
         // close to zero, so a weighted slot left the chip squeezed against the ring and buttons.
-        Box(
-            contentAlignment = Alignment.Center,
+        Row(
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.height(48.dp).fillMaxWidth()
         ) {
-            HeartRateChip(
+            if (outdoor != null) GpsAccuracy(hasStarted, isRunning, primaryColor)
+            else if (hasStarted) HeartRateChip(   // before the start: only the ring, the time and Start
                 primaryColor = primaryColor,
                 onClick = { showHeartRateSheet = true }
             )
         }
 
         // ── Controls ──────────────────────────────────────────────────────────
-        val leftSlot = when {
-            !hasStarted -> "none"
-            isRunning -> "minus"
-            else -> "stop"
-        }
         Row(
             // Nudged 16 dp lower (user request). An offset, so the ring and heart rate don't move
             modifier = Modifier.fillMaxWidth().offset(y = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Fixed-width left slot — Stop (paused) / -30 (running) / empty. Pure alpha fade.
+            // Fixed-width left slot — Stop (paused) / -30 (running) / back from outdoors (not started) /
+            // empty. Pure alpha fade.
             val stopAlpha by animateFloatAsState(
                 targetValue = if (hasStarted && !isRunning) 1f else 0f,
                 animationSpec = tween(Motion.SHORT),
                 label = "stopAlpha"
             )
             val minusAlpha by animateFloatAsState(
-                targetValue = if (isRunning) 1f else 0f,
+                targetValue = if (isRunning && outdoorType == null) 1f else 0f,
                 animationSpec = tween(Motion.SHORT),
                 label = "minusAlpha"
             )
@@ -403,6 +435,14 @@ fun WorkoutTimerScreen(
                 modifier = Modifier.size(80.dp),
                 contentAlignment = Alignment.Center
             ) {
+                if (outdoor != null && !hasStarted) {
+                    FilledTonalIconButton(
+                        onClick = { timerViewModel.setOutdoorType(null) },
+                        modifier = Modifier.size(56.dp)
+                    ) {
+                        Icon(Icons.Default.Close, contentDescription = "Back to the timer", modifier = Modifier.size(24.dp))
+                    }
+                }
                 if (stopAlpha > 0f) {
                     val stopInteractionSource = remember { MutableInteractionSource() }
                     FilledTonalIconButton(
@@ -454,7 +494,8 @@ fun WorkoutTimerScreen(
             FloatingActionButton(
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    timerViewModel.toggleRunning()
+                    if (!hasStarted && outdoorType == null) showKindSheet = true
+                    else timerViewModel.toggleRunning()
                 },
                 interactionSource = startInteractionSource,
                 modifier = Modifier.size(80.dp).bounceClick(startInteractionSource),
@@ -472,7 +513,7 @@ fun WorkoutTimerScreen(
 
             // Fixed-width right slot — +30 when running, empty otherwise
             val plusAlpha by animateFloatAsState(
-                targetValue = if (isRunning) 1f else 0f,
+                targetValue = if (isRunning && outdoorType == null) 1f else 0f,
                 animationSpec = tween(Motion.SHORT),
                 label = "plusAlpha"
             )
@@ -512,13 +553,16 @@ fun WorkoutTimerScreen(
                 onNameChange = { timerViewModel.setActivityName(it) },
                 selectedType = selectedType,
                 onTypeChange = { timerViewModel.setSelectedType(it) },
+                types = if (outdoorType != null) outdoorActivityTypes else workoutActivityTypes,
+                distanceMeters = route.meters.takeIf { outdoorType != null },
                 elapsedSeconds = elapsedSeconds,
                 onSaveLocally = {
                     val dt = startDateTime ?: LocalDateTime.now().minusSeconds(elapsedSeconds)
                     val startMs = dt.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-                    // Take the heart rate samples before discard() resets the recording
+                    // Take the heart rate samples and the route before discard() resets the recording
                     val hrSamples = HeartRateMonitor.finishRecording()
-                    onSaveLocally(activityName, selectedType.typeId, startMs, elapsedSeconds.toInt(), hrSamples)
+                    val routeFile = if (outdoorType != null) RouteRecorder.finish(context) else null
+                    onSaveLocally(activityName, selectedType.typeId, startMs, elapsedSeconds.toInt(), hrSamples, routeFile)
                     timerViewModel.discard()
                 },
                 onDismiss = { timerViewModel.dismissUploadDialog() },
@@ -535,6 +579,8 @@ private fun UploadWorkoutDialog(
     onNameChange: (String) -> Unit,
     selectedType: WorkoutActivityType,
     onTypeChange: (WorkoutActivityType) -> Unit,
+    types: List<WorkoutActivityType>,
+    distanceMeters: Double?,   // null = gym
     elapsedSeconds: Long,
     onSaveLocally: () -> Unit,
     onDismiss: () -> Unit,
@@ -554,7 +600,7 @@ private fun UploadWorkoutDialog(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Timer, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Duration: ${formatElapsed(elapsedSeconds)}", style = MaterialTheme.typography.bodyMedium)
+                    Text("Duration: ${formatElapsed(elapsedSeconds)}" + (distanceMeters?.let { " · ${formatKm(it)} km" } ?: ""), style = MaterialTheme.typography.bodyMedium)
                 }
 
                 TrackerTextField(
@@ -571,7 +617,7 @@ private fun UploadWorkoutDialog(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    workoutActivityTypes.forEach { type ->
+                    types.forEach { type ->
                         FilterChip(
                             selected = selectedType == type,
                             onClick = { onTypeChange(type) },

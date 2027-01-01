@@ -2,6 +2,8 @@
 
 package com.serkka.tracker
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
@@ -25,6 +27,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
@@ -179,8 +182,14 @@ private fun SessionRow(
     onEdit: () -> Unit
 ) {
     var hrExpanded by remember { mutableStateOf(false) }
+    val rowContext = LocalContext.current
+    val remote = item.localSession?.remoteId != null   // from the homeserver: read-only, opens its page there
+    fun openPage() {
+        val page = item.localSession?.let { HomeserverSync.pageOf(rowContext, it) } ?: return
+        try { rowContext.startActivity(Intent(Intent.ACTION_VIEW, page)) } catch (_: ActivityNotFoundException) { }
+    }
     ListItem(
-        modifier = Modifier.clickable(onClick = onEdit),
+        modifier = Modifier.clickable(onClick = { if (remote) openPage() else onEdit() }),
         colors = flatListItemColors(),
         leadingContent = { ActivityAvatar(item.type, item.name, primaryColor) },
         headlineContent = {
@@ -201,13 +210,17 @@ private fun SessionRow(
                         color = primaryColor,
                         fontWeight = FontWeight.SemiBold
                     )
+                    item.localSession?.distanceMeters?.let { Text("  ·  ${formatKm(it.toDouble())} km") }
                 }
                 if (item.notes.isNotEmpty()) {
                     Text(item.notes, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 // Heart rate from a Bluetooth strap: tap the summary to show the graph
                 val session = item.localSession
-                if (session?.avgHr != null) {
+                if (session?.avgHr != null && session.hrSamples == null) {
+                    // From the watch, through the homeserver: no graph here
+                    Text("avg ${session.avgHr} · max ${session.maxHr} bpm")
+                } else if (session?.avgHr != null) {
                     Column(Modifier.animateContentSize()) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -238,7 +251,13 @@ private fun SessionRow(
             }
         },
         trailingContent = {
-            Row {
+            if (remote) Icon(
+                Icons.AutoMirrored.Filled.OpenInNew,
+                contentDescription = "Open on homeserver",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(14.dp).size(20.dp)
+            )
+            else Row {
                 // Export as a .tcx file (time + heart rate): share it, or save it to a folder
                 item.localSession?.let { session ->
                     val context = LocalContext.current
@@ -323,7 +342,9 @@ internal fun EditSessionDialog(
         title = "Edit Session",
         primaryColor = primaryColor,
         initialName = session.name,
-        initialType = workoutActivityTypes.firstOrNull { it.typeId == session.type } ?: workoutActivityTypes.first(),
+        initialType = (workoutActivityTypes + outdoorActivityTypes).firstOrNull { it.typeId == session.type }
+            ?: workoutActivityTypes.first(),
+        types = if (outdoorActivityTypes.any { it.typeId == session.type }) outdoorActivityTypes else workoutActivityTypes,
         initialDateMs = session.date,
         initialSeconds = session.durationSeconds,
         initialNotes = session.notes,
@@ -346,6 +367,7 @@ private fun SessionFormSheet(
     primaryColor: Color,
     initialName: String?,
     initialType: WorkoutActivityType,
+    types: List<WorkoutActivityType> = workoutActivityTypes,
     initialDateMs: Long,
     initialSeconds: Int,
     initialNotes: String?,
@@ -398,7 +420,7 @@ private fun SessionFormSheet(
             verticalArrangement = Arrangement.spacedBy(4.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            workoutActivityTypes.forEach { type ->
+            types.forEach { type ->
                 FilterChip(
                     selected = selectedType == type,
                     onClick = { selectedType = type },

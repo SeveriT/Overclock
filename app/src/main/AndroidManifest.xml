@@ -25,7 +25,13 @@
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30" />
+    <!-- Outdoor workouts: the route, also with the screen off (RouteRecorder.kt). Only while one runs;
+         Android 11 and older also need it for the strap scan above. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <!-- Optional: the app still installs on phones without Bluetooth LE -->
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <!-- No advertising ID: Firebase Analytics adds these permissions (Google's advertising ID and
@@ -113,6 +119,26 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
+        <!-- "Send to homeserver" in the share sheet (HomeserverSync.kt): turned on only while a server is set.
+             octet-stream because many apps share .fit files without a type of their own. -->
+        <activity
+            android:name=".ShareToHomeserverActivity"
+            android:label="Send to homeserver"
+            android:enabled="false"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:mimeType="application/vnd.ant.fit" />
+                <data android:mimeType="application/fit" />
+                <data android:mimeType="application/gpx+xml" />
+                <data android:mimeType="application/vnd.garmin.tcx+xml" />
+            </intent-filter>
+        </activity>
         <service
             android:name=".MediaNotificationListener"
             android:label="Media Listener"
@@ -124,7 +150,7 @@
         </service>
         <service
             android:name=".TimerForegroundService"
-            android:foregroundServiceType="specialUse"
+            android:foregroundServiceType="specialUse|location"
             android:exported="false" />
         <service
             android:name=".StepCounterForegroundService"

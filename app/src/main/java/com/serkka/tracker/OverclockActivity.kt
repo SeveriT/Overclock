@@ -11,15 +11,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
 
@@ -46,6 +50,19 @@ class OverclockActivity : ComponentActivity() {
 
         // 3. Schedule Automatic Backup
         scheduleBackup()
+
+        // Sends new and edited sessions to the user's own server, if one is set, and fetches the
+        // rest of its log (HomeserverSync.kt).
+        // The list arrives once when the app opens and again after every change.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                // Only the phone's own: what the sync itself writes mustn't start it again
+                repository.getAllSessions()
+                    .map { all -> all.filter { it.remoteId == null } }
+                    .distinctUntilChanged()
+                    .collect { HomeserverSync.start(applicationContext) }
+            }
+        }
 
         // Notification permission is now handled in WelcomeScreen
 

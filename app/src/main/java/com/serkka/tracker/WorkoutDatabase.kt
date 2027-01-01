@@ -7,7 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [Workout::class, BodyWeight::class, Note::class, WorkoutSession::class, ScheduleItem::class], version = 10, exportSchema = false)
+@Database(entities = [Workout::class, BodyWeight::class, Note::class, WorkoutSession::class, SessionRoute::class, ScheduleItem::class], version = 12, exportSchema = false)
 abstract class WorkoutDatabase : RoomDatabase() {
     abstract fun workoutDao(): WorkoutDao
     abstract fun bodyWeightDao(): BodyWeightDao
@@ -96,12 +96,33 @@ abstract class WorkoutDatabase : RoomDatabase() {
             }
         }
 
+        // Outdoor sessions: distance and the recorded route (RouteRecorder.kt)
+        private val MIGRATION_10_11 = object : Migration(10, 11) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE workout_sessions ADD COLUMN distanceMeters INTEGER")
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS `session_routes` (
+                        `sessionId` INTEGER NOT NULL,
+                        `points` BLOB NOT NULL,
+                        PRIMARY KEY(`sessionId`)
+                    )
+                """.trimIndent())
+            }
+        }
+
+        // Sessions that came from the user's own server (HomeserverSync.kt)
+        private val MIGRATION_11_12 = object : Migration(11, 12) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE workout_sessions ADD COLUMN remoteId INTEGER")
+            }
+        }
+
         fun getDatabase(context: Context): WorkoutDatabase {
             return Instance ?: synchronized(this) {
                 Room.databaseBuilder(context, WorkoutDatabase::class.java, "workout_db")
                     // Every version step needs a migration here: the destructive fallback
                     // below would otherwise wipe all data on upgrade.
-                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
+                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12)
                     .fallbackToDestructiveMigration()
                     .build()
                     .also { Instance = it }

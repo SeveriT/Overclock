@@ -77,6 +77,14 @@ class WorkoutRepository(
         workoutSessionDao.insert(session)
     }
 
+    suspend fun addSession(session: WorkoutSession, route: ByteArray) {
+        workoutSessionDao.insertWithRoute(session, route)
+    }
+
+    suspend fun deleteLeftOverRoutes() {
+        workoutSessionDao.deleteLeftOverRoutes()
+    }
+
     suspend fun updateSession(session: WorkoutSession) {
         workoutSessionDao.update(session)
     }

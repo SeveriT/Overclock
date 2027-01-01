@@ -3,10 +3,12 @@ package com.serkka.tracker
 import kotlin.math.roundToInt
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -14,6 +16,11 @@ import androidx.compose.runtime.setValue
 class WorkoutViewModel(
     private val repository: WorkoutRepository
 ) : ViewModel() {
+
+    init {
+        // Routes of sessions deleted earlier; Undo no longer needs them
+        viewModelScope.launch { repository.deleteLeftOverRoutes() }
+    }
 
     // Automatically updates the UI whenever the database changes
     val allWorkouts: StateFlow<List<Workout>> = repository.getAllWorkouts()
@@ -161,24 +168,30 @@ class WorkoutViewModel(
     }
 
     // WorkoutSession operations
-    /** [hrSamples]: BPM per HeartRateMonitor.SAMPLE_SECONDS from the timer (empty = no strap). */
+    /**
+     * [hrSamples]: BPM per HeartRateMonitor.SAMPLE_SECONDS from the timer (empty = no strap).
+     * [routeFile]: an outdoor workout's route, from RouteRecorder.finish.
+     */
     fun addWorkoutSession(
         name: String,
         type: String,
         startEpochMs: Long,
         durationSeconds: Int,
-        hrSamples: List<Int> = emptyList()
+        hrSamples: List<Int> = emptyList(),
+        routeFile: java.io.File? = null
     ) {
         val readings = hrSamples.filter { it > 0 }
         viewModelScope.launch {
-            repository.addSession(
-                WorkoutSession(
-                    name = name, type = type, date = startEpochMs, durationSeconds = durationSeconds,
-                    avgHr = readings.takeIf { it.isNotEmpty() }?.average()?.roundToInt(),
-                    maxHr = readings.maxOrNull(),
-                    hrSamples = hrSamples.takeIf { readings.isNotEmpty() }?.joinToString(",")
-                )
+            val route = routeFile?.let { withContext(Dispatchers.IO) { RouteRecorder.read(it, startEpochMs) } }
+            val session = WorkoutSession(
+                name = name, type = type, date = route?.startMs ?: startEpochMs, durationSeconds = durationSeconds,
+                avgHr = readings.takeIf { it.isNotEmpty() }?.average()?.roundToInt(),
+                maxHr = readings.maxOrNull(),
+                hrSamples = hrSamples.takeIf { readings.isNotEmpty() }?.joinToString(","),
+                distanceMeters = route?.meters
             )
+            if (route != null) repository.addSession(session, route.points) else repository.addSession(session)
+            routeFile?.delete()
         }
     }
 

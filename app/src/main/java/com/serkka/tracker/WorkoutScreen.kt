@@ -60,6 +60,8 @@ import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Handyman
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MonitorWeight
@@ -435,11 +437,11 @@ fun WorkoutScreen(
                                     timerViewModel  = timerViewModel,
                                     bottomPadding   = if (musicVisible) 88.dp else 0.dp,
                                     topPadding = 0.dp,
-                                    onSaveLocally = { name, type, startMs, duration, hrSamples ->
+                                    onSaveLocally = { name, type, startMs, duration, hrSamples, routeFile ->
                                         // "End" moment: short summary banner (same component as the PB one)
                                         pbCelebration = workoutSavedSummary(duration, workouts, workoutSessions)
                                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        viewModel.addWorkoutSession(name, type, startMs, duration, hrSamples)
+                                        viewModel.addWorkoutSession(name, type, startMs, duration, hrSamples, routeFile)
                                         navigate(Screen.Sessions.name)   // show the saved session
                                     }
                                 )
@@ -503,6 +505,7 @@ fun WorkoutScreen(
                                         primaryColor = primaryColor,
                                         onNavigateToWeightTracking = { navigate(Screen.WeightTracking.name) },
                                         onNavigateToSessions = { navigate(Screen.Sessions.name) },
+                                        onNavigateToCalendar = { navigate(Screen.Calendar.name) },
                                         listState = summaryListState,
                                         topPadding = 0.dp,
                                         bottomPadding = contentBottomPadding,
@@ -1444,9 +1447,17 @@ fun WorkoutScreen(
             }
 
             // ── Bottom bar: tabs pill + the page's button (same style as Overtime) ──
-            // The button adds on pages with an add sheet and opens Settings everywhere else;
+            // The button adds on pages with an add sheet, opens the heart rate strap on the Timer
+            // (filled while a strap is in use) and Settings everywhere else;
             // on Settings itself it goes back to the page Settings was opened from.
+            var showStrapSheet by remember { mutableStateOf(false) }
+            val strap by HeartRateMonitor.state.collectAsState()
+            if (showStrapSheet) HeartRateSheet(primaryColor = primaryColor, onDismiss = { showStrapSheet = false })
             val navFab = when (currentRoute) {
+                Screen.WorkoutTimer.name -> NavFab(
+                    if (strap is HeartRateMonitor.State.Idle) Icons.Default.FavoriteBorder else Icons.Default.Favorite,
+                    "Heart rate monitor"
+                ) { showStrapSheet = true }
                 Screen.Workouts.name -> NavFab(Icons.Default.Add, "Add workout") { showAddWorkoutDialog = true }
                 Screen.WeightTracking.name -> NavFab(Icons.Default.MonitorWeight, "Add weight") {
                     viewModel.prepareNewEntry(); showAddWeightDialog = true

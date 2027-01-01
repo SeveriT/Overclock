@@ -44,6 +44,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -58,7 +60,7 @@ import java.time.format.TextStyle
 import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 
-// ── Calendar page — year-at-a-glance overview of compact month grids ──────────
+// ── Calendar page — the whole history as compact month grids ───────────────────
 
 @Composable
 fun CalendarPage(
@@ -69,7 +71,7 @@ fun CalendarPage(
     bottomPadding: Dp = 16.dp,
     listState: LazyListState = rememberLazyListState()
 ) {
-    // Local data only: timer sessions + weight-training workout entries.
+    // Sessions (the ones from the homeserver too) + weight-training workout entries.
     val allActivityDates = remember(workoutSessions, workouts) {
         val sessionDates = workoutSessions.map {
             Instant.ofEpochMilli(it.date).atZone(ZoneId.systemDefault()).toLocalDate()
@@ -94,14 +96,27 @@ fun CalendarPage(
             count to allActivityDates.size
         }
     }
+    // The Sunday that ended each weekly streak: the last day of the first week with nothing in it.
+    // This week can still be saved, so it doesn't count yet.
+    val streakEnds = remember(allActivityDates, LocalDate.now()) {
+        val thisWeek = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+        val activeWeeks = allActivityDates.mapTo(HashSet()) { it.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)) }
+        activeWeeks.map { it.plusWeeks(1) }
+            .filter { it !in activeWeeks && it < thisWeek }
+            .mapTo(HashSet()) { it.plusDays(6) }
+    }
     val streak = streakInfo.first
     val totalActivities = streakInfo.second
 
     val today = LocalDate.now()
-    // Latest shown month is the current month; go one year (12 months) back from it.
-    val monthsByYear = remember(today.month) {
-        val now = YearMonth.now()
-        (0..11).map { now.minusMonths(it.toLong()) }.groupBy { it.year }
+    // Every month from the current one back to the first activity, and always at least 12.
+    val thisMonth = YearMonth.from(today)
+    val monthsByYear = remember(thisMonth, allActivityDates) {
+        val yearBack = thisMonth.minusMonths(11)
+        val first = allActivityDates.lastOrNull()?.let { YearMonth.from(it) }?.takeIf { it < yearBack } ?: yearBack
+        generateSequence(thisMonth) { it.minusMonths(1) }
+            .takeWhile { it >= first }
+            .groupBy { it.year }
     }
 
     LazyColumn(
@@ -176,6 +191,7 @@ fun CalendarPage(
                                 MiniMonth(
                                     month = ym,
                                     activeDates = activeDates,
+                                    streakEnds = streakEnds,
                                     today = today,
                                     primaryColor = primaryColor,
                                     modifier = Modifier.weight(1f)
@@ -193,10 +209,14 @@ fun CalendarPage(
 
 // ── Compact month grid ────────────────────────────────────────────────────────
 
+/** The red that the weight tracker shows a gain in. */
+private val StreakEndRed = TrackerColors.Error.copy(alpha = 0.8f)
+
 @Composable
 private fun MiniMonth(
     month: YearMonth,
     activeDates: Set<LocalDate>,
+    streakEnds: Set<LocalDate>,
     today: LocalDate,
     primaryColor: Color,
     modifier: Modifier = Modifier
@@ -251,15 +271,17 @@ private fun MiniMonth(
                             val date = month.atDay(day)
                             val isActive = activeDates.contains(date)
                             val isToday = date == today
+                            val streakEnded = date in streakEnds
                             val cellModifier = when {
-                                isActive -> Modifier
+                                isActive || streakEnded -> Modifier
                                     .graphicsLayer {
                                         // Each day starts a bit after the previous one
                                         val t = ((pop.value - 0.6f * (day - 1) / 30f) / 0.4f).coerceIn(0f, 1f)
                                         val s = overshoot.transform(t)
                                         scaleX = s; scaleY = s
                                     }
-                                    .fillMaxSize(0.8f).background(primaryColor, CircleShape)
+                                    .fillMaxSize(0.8f).background(if (isActive) primaryColor else StreakEndRed, CircleShape)
+                                    .then(if (isActive) Modifier else Modifier.semantics { contentDescription = "Weekly streak ended" })
                                 isToday  -> Modifier.fillMaxSize(0.8f).border(1.5.dp, primaryColor, CircleShape)
                                 else     -> Modifier
                             }
@@ -284,9 +306,9 @@ private fun MiniMonth(
                                     fontSize = 10.sp,  // deliberate exception: mini-month day numbers must fit 7 columns
                                     lineHeight = 10.sp,
                                     textAlign = TextAlign.Center,
-                                    fontWeight = if (isActive || isToday) FontWeight.Bold else FontWeight.Normal,
+                                    fontWeight = if (isActive || isToday || streakEnded) FontWeight.Bold else FontWeight.Normal,
                                     color = when {
-                                        isActive -> MaterialTheme.colorScheme.surface
+                                        isActive || streakEnded -> MaterialTheme.colorScheme.surface
                                         else     -> MaterialTheme.colorScheme.onSurface
                                     },
                                     style = LocalTextStyle.current.copy(

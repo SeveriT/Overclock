@@ -6,10 +6,13 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -37,6 +40,10 @@ class TimerForegroundService : Service() {
     private var lapDuration = 60L
     // False until the first rest is started (ring tap / Start rest): no countdown, no alert
     private var lapActive = false
+
+    // Outdoor workout: its activity type. Records the route (RouteRecorder.kt) and has no rests.
+    private var outdoorType: String? = null
+    private var mayUseLocation = false    // the system lets this service use location in the background
 
     private fun currentLap(now: Long = System.currentTimeMillis()) = when {
         !lapActive -> 0L
@@ -79,8 +86,10 @@ class TimerForegroundService : Service() {
                 isRunning = true
                 lapSeconds = 0L; lapAtBase = 0L; lapWallBase = wallClockBase   // ACTION_LAP follows with exact anchors
                 lapActive = false   // a new workout waits for its first rest
+                outdoorType = intent.getStringExtra(EXTRA_OUTDOOR_TYPE)
                 createChannel()
-                startForeground(notifId, buildNotification())
+                goForeground()
+                if (outdoorType != null) RouteRecorder.begin(this)
                 handler.removeCallbacks(ticker)
                 handler.postDelayed(ticker, 1000)
                 saveTimerState()
@@ -91,6 +100,8 @@ class TimerForegroundService : Service() {
                 elapsedAtBase = elapsedSeconds
                 wallClockBase = System.currentTimeMillis()
                 isRunning = true
+                outdoorType = intent.getStringExtra(EXTRA_OUTDOOR_TYPE)
+                resumeRoute()
                 handler.removeCallbacks(ticker)
                 handler.postDelayed(ticker, 1000)
                 updateNotification()
@@ -109,6 +120,7 @@ class TimerForegroundService : Service() {
                 lapDuration = intent.getLongExtra(EXTRA_LAP_DURATION, lapDuration).coerceAtLeast(1L)
                 lapActive = intent.getBooleanExtra(EXTRA_LAP_ACTIVE, true)
                 lapSeconds = currentLap()
+                resumeRoute()   // the app was just opened again after being killed: location works again
                 updateNotification()
                 saveTimerState()
             }
@@ -148,6 +160,34 @@ class TimerForegroundService : Service() {
         return START_STICKY
     }
 
+    /** Shows the notification as a foreground service, which may use location during an outdoor workout. */
+    private fun goForeground() {
+        // Always with an explicit type: without one Android takes every type in the manifest, and
+        // starting with "location" fails while its permission isn't granted.
+        val timer = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
+        mayUseLocation = false
+        if (outdoorType != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && RouteRecorder.hasPermission(this)) {
+            try {
+                ServiceCompat.startForeground(
+                    this, notifId, buildNotification(), timer or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+                )
+                mayUseLocation = true
+                return
+            } catch (e: RuntimeException) {
+                // Restarted by the system in the background: no location until the app is opened again
+                android.util.Log.w("TimerService", "No location in the background", e)
+            }
+        }
+        ServiceCompat.startForeground(this, notifId, buildNotification(), timer)
+    }
+
+    private fun resumeRoute() {
+        if (outdoorType == null || !isRunning) return
+        if (!mayUseLocation) goForeground()
+        RouteRecorder.resume(this)
+    }
+
     private fun pauseHere() {
         // Snapshot accurate elapsed before pausing
         if (isRunning && wallClockBase > 0L) {
@@ -157,6 +197,7 @@ class TimerForegroundService : Service() {
             lapWallBase = 0L
         }
         isRunning = false
+        if (outdoorType != null) RouteRecorder.pause()
         handler.removeCallbacks(ticker)
         updateNotification()
         saveTimerState()
@@ -169,6 +210,7 @@ class TimerForegroundService : Service() {
         lapAtBase = lapSeconds
         lapWallBase = wallClockBase
         isRunning = true
+        resumeRoute()
         handler.removeCallbacks(ticker)
         handler.postDelayed(ticker, 1000)
         updateNotification()
@@ -177,7 +219,7 @@ class TimerForegroundService : Service() {
 
     /** Start a new rest without the app (notification button), same as tapping the ring. */
     private fun restHere() {
-        if (!isRunning) return
+        if (!isRunning || outdoorType != null) return
         RingAlert.vibrate(this)
         lapActive = true
         val now = System.currentTimeMillis()
@@ -208,9 +250,11 @@ class TimerForegroundService : Service() {
         lapSeconds = if (lapActive) saved.getLong("lap_seconds", 0L) + drift else 0L
         lapAtBase = lapSeconds
         lapWallBase = if (wasRunning) wallClockBase else 0L
+        outdoorType = saved.getString(PREF_OUTDOOR_TYPE, null)
         createChannel()
-        startForeground(notifId, buildNotification())
+        goForeground()
         if (isRunning) {
+            if (outdoorType != null) RouteRecorder.resume(this)
             handler.removeCallbacks(ticker)
             handler.postDelayed(ticker, 1000)
         }
@@ -225,6 +269,7 @@ class TimerForegroundService : Service() {
             .putLong("lap_seconds", lapSeconds)          // WorkoutTimerViewModel recovers the lap from these
             .putLong("lap_duration", lapDuration)
             .putBoolean("lap_active", lapActive)
+            .putString(PREF_OUTDOOR_TYPE, outdoorType)
             .putLong("timestamp", System.currentTimeMillis())
             .apply()
     }
@@ -244,7 +289,10 @@ class TimerForegroundService : Service() {
         // This base time is used by the Chronometer to show live ticking
         val baseTime = System.currentTimeMillis() - (elapsedSeconds * 1000)
         // Same as the ring: count down the set time, then count up how long past it you've rested
+        val outdoor = outdoorType
+        val route = RouteRecorder.live.value
         val lapText = when {
+            outdoor != null -> listOfNotNull("${formatKm(route.meters)} km", formatPace(outdoor, route.speed)).joinToString(" · ")
             !lapActive -> "Rest ${formatElapsed(lapDuration)} · not started"   // before the first ring tap
             lapSeconds >= lapDuration -> "+${formatElapsed(lapSeconds - lapDuration)} over"
             else -> "${formatElapsed(lapDuration - lapSeconds)} left"
@@ -257,9 +305,9 @@ class TimerForegroundService : Service() {
         )
 
         val builder = NotificationCompat.Builder(this, channelId)
-        // Buttons: Start rest + Pause while running, Resume while paused
+        // Buttons: Start rest (not outdoors) + Pause while running, Resume while paused
         if (isRunning) {
-            builder.addAction(R.drawable.ic_stat_timer, "Start rest", button(ACTION_NOTIF_REST, 1))
+            if (outdoor == null) builder.addAction(R.drawable.ic_stat_timer, "Start rest", button(ACTION_NOTIF_REST, 1))
             builder.addAction(R.drawable.ic_stat_timer, "Pause", button(ACTION_NOTIF_TOGGLE, 2))
         } else {
             builder.addAction(R.drawable.ic_stat_timer, "Resume", button(ACTION_NOTIF_TOGGLE, 2))
@@ -335,6 +383,8 @@ class TimerForegroundService : Service() {
         const val EXTRA_LAP_WALL_BASE  = "lap_wall_base"
         const val EXTRA_LAP_DURATION   = "lap_duration"
         const val EXTRA_LAP_ACTIVE     = "lap_active"
+        const val EXTRA_OUTDOOR_TYPE   = "outdoor_type"
+        const val PREF_OUTDOOR_TYPE    = "outdoor_type"   // in timer_state, next to the running workout
     }
 }
 

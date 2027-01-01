@@ -120,6 +120,7 @@ class BackupManager(private val context: Context) {
             tempDb.renameTo(dbPath)
             if (tempWal.exists()) tempWal.renameTo(walFile)
             if (tempShm.exists()) tempShm.renameTo(shmFile)
+            HomeserverSync.forgetSent(context)   // session ids are the backup's now
 
             restoredStepsJson?.let {
                 applyPrefsJson(context.getSharedPreferences(stepPrefsName, Context.MODE_PRIVATE), it)
