@@ -141,15 +141,16 @@ internal fun workoutSavedSummary(
     val group = HomeserverData.groupOf(type)
     if (group != "gym" && group != "other") {
         val noun = when (type) {
-            "TrailRun" -> "trail run"; "Hike", "Mountaineering" -> "hike"
-            else -> when (group) { "run" -> "run"; "ride" -> "ride"; "walk" -> "walk"; "ski" -> "ski"; else -> "swim" }
+            "TrailRun" -> "trail run"
+            else -> when (group) { "run" -> "run"; "ride" -> "ride"; "walk" -> "walk"; "mountain" -> "mountaineering"; "ski" -> "ski"; else -> "swim" }
         }
+        val counted = if (group == "mountain") "mountaineering trip" else noun
         val count = sessions.count { HomeserverData.groupOf(it.type) == group && thisWeek(it.date) } + 1
         val line = buildList {
             add(duration)
             if (meters != null && meters > 0) add(String.format(java.util.Locale.getDefault(), "%.2f km", meters / 1000))
         }.joinToString(" · ")
-        return PbCelebrationData("${noun.replaceFirstChar { it.uppercase() }} saved", line, "${ordinal(count)} $noun this week", isPb = false)
+        return PbCelebrationData("${noun.replaceFirstChar { it.uppercase() }} saved", line, "${ordinal(count)} $counted this week", isPb = false)
     }
     val line1 = buildList {
         add(duration)

@@ -34,7 +34,7 @@ val outdoorActivityTypes = listOf(
     WorkoutActivityType("Trail Run", "TrailRun"),
     WorkoutActivityType("Ride", "Ride"),
     WorkoutActivityType("Walk", "Walk"),
-    WorkoutActivityType("Hike", "Hike"),
+    WorkoutActivityType("Mountaineering", "Hike"),   // stored as "Hike" so older ones still match
     WorkoutActivityType("Ski", "NordicSki"),
 )
 

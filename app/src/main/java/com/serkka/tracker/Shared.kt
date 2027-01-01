@@ -152,7 +152,7 @@ internal fun getIconForActivity(type: String, name: String? = null): ImageVector
         "Ride", "MountainBikeRide", "GravelRide", "EBikeRide", "EMountainBikeRide", "VirtualRide" -> ImageVector.vectorResource(R.drawable.ic_activity_ride)
         "Swim"           -> ImageVector.vectorResource(R.drawable.ic_activity_swim)
         "Walk"           -> ImageVector.vectorResource(R.drawable.ic_activity_walk)
-        "Hike", "Mountaineering" -> ImageVector.vectorResource(R.drawable.ic_activity_hike)
+        "Hike", "Trekking", "Mountaineering" -> ImageVector.vectorResource(R.drawable.ic_activity_hike)
         "Cardio"         -> ImageVector.vectorResource(R.drawable.ic_activity_run)
         else             -> ImageVector.vectorResource(R.drawable.ic_activity_workout)
     }

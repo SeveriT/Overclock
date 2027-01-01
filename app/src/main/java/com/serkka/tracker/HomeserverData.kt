@@ -169,7 +169,9 @@ internal object HomeserverData {
     fun groupOf(type: String): String = when (type) {
         "Run", "TrailRun", "VirtualRun" -> "run"
         "Ride", "MountainBikeRide", "GravelRide", "EBikeRide", "VirtualRide" -> "ride"
-        "Walk", "Hike", "Mountaineering" -> "walk"
+        "Walk" -> "walk"
+        // Hiking, trekking and mountaineering all count as mountaineering
+        "Hike", "Trekking", "Mountaineering" -> "mountain"
         "NordicSki", "AlpineSki", "BackcountrySki" -> "ski"
         "Swim" -> "swim"
         "WeightTraining", "Cardio", "Workout", "Crossfit", "Yoga", "Elliptical", "StairStepper", "Rowing" -> "gym"
