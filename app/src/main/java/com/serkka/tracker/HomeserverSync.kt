@@ -14,6 +14,8 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Link
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.work.BackoffPolicy
@@ -66,7 +69,7 @@ internal object HomeserverSync {
     fun url(context: Context): String? =
         PreferencesManager.getInstance(context).tracker.getString(PREF_URL, null)?.takeIf { it.isNotBlank() }
 
-    private fun statePrefs(context: Context): SharedPreferences =
+    internal fun statePrefs(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(STATE_FILE, Context.MODE_PRIVATE)
 
     private val mutex = Mutex()   // a replaced worker may still be finishing its last request
@@ -171,11 +174,11 @@ internal object HomeserverSync {
                 // when the date is edited; the last is 0 when the server didn't keep it.
                 val key = "s${session.id}"
                 val known = state.getString(key, null)?.split('|')
-                val hash = session.hashCode().toString()
+                val hash = (session.hashCode() * 31 + (HomeserverData.chosenGear(context, session.date) ?: -1L).hashCode()).toString()
                 if (known?.size == 3 && known[1] == hash) continue
                 val id = known?.get(0) ?: "overclock:${session.id}-${session.date}"
                 val route = if (session.distanceMeters != null) dao.getRoute(session.id)?.let { RoutePoint.unpack(it.points) } else null
-                val (code, body) = request("$base/api/record", "PUT", recordJson(id, session, route).toByteArray())
+                val (code, body) = request("$base/api/record", "PUT", recordJson(id, session, route, HomeserverData.chosenGear(context, session.date)).toByteArray())
                 if (code >= 500) throw IOException("The server answered $code")
                 if (code != 200) problem = "\"${session.name}\" wasn't accepted: ${message(body, code)}"
                 val activity = if (code == 200) JSONObject(body).optLong("id") else 0L
@@ -188,6 +191,8 @@ internal object HomeserverSync {
                 file.delete()
             }
             fetch(context, base, dao, state)
+            // Sets, body weight, steps, the checklist, the accent colour and gear (HomeserverData.kt)
+            HomeserverData.sync(context, base)
         } catch (e: IOException) {
             Log.w("HomeserverSync", "Sending failed", e)
             state.edit().putString(LAST_ERROR, "Can't reach the server, trying again later").apply()
@@ -263,7 +268,7 @@ internal object HomeserverSync {
         runCatching { JSONObject(body).getString("message") }.getOrDefault("error $code")
 
     /** One array per measure, seconds since the start. Times without a reading are null. */
-    private fun recordJson(id: String, session: WorkoutSession, route: List<RoutePoint>?): String {
+    private fun recordJson(id: String, session: WorkoutSession, route: List<RoutePoint>?, gear: Long?): String {
         val time = JSONArray()
         val hr = JSONArray()
         val json = JSONObject()
@@ -295,12 +300,13 @@ internal object HomeserverSync {
             .put("start", session.date / 1000)
             .put("elapsed", elapsed)
             .put("notes", session.notes)
+            .apply { if (gear != null) put("gear", gear) }
             .put("time", time)
             .put("hr", hr)
             .toString()
     }
 
-    private fun request(url: String, method: String, body: ByteArray? = null): Pair<Int, String> {
+    internal fun request(url: String, method: String, body: ByteArray? = null, json: Boolean = false): Pair<Int, String> {
         val c = URL(url).openConnection() as HttpURLConnection
         try {
             c.requestMethod = method
@@ -310,7 +316,7 @@ internal object HomeserverSync {
             c.setRequestProperty("X-Homeserver", "1")       // the server asks for it on every change
             if (body != null) {
                 c.doOutput = true
-                c.setRequestProperty("Content-Type", "application/octet-stream")
+                c.setRequestProperty("Content-Type", if (json) "application/json" else "application/octet-stream")
                 c.setFixedLengthStreamingMode(body.size)
                 c.outputStream.use { it.write(body) }
             }
@@ -415,6 +421,30 @@ internal fun HomeserverSheet(primaryColor: Color, onDismiss: () -> Unit, onSave:
             supportingText = "Leave empty to turn it off and take its activities out of the log here. Deleting a session here keeps it there.",
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false)
+        )
+        // Outdoor workouts show on the server's map while they go on (HomeserverData.kt)
+        var live by rememberSaveable { mutableStateOf(LiveShare.enabled(context)) }
+        Text("Live position", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+            listOf(true to "Share", false to "Don't share").forEach { (on, label) ->
+                FilterChip(
+                    selected = live == on,
+                    onClick = {
+                        live = on
+                        PreferencesManager.getInstance(context).tracker.edit().putBoolean("homeserver_live", on).apply()
+                    },
+                    label = { Text(label) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = primaryColor.copy(alpha = 0.2f),
+                        selectedLabelColor = primaryColor
+                    )
+                )
+            }
+        }
+        Text(
+            "During a run, ride or walk, where you are goes to the server about once a minute, so it can be followed there.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }

@@ -23,6 +23,9 @@ interface WorkoutDao {
 
     // Bulk exercise rename (Tools → Exercise names). Works on ids so a rename that merges
     // into an existing name can still be undone exactly.
+    @Query("SELECT * FROM workouts ORDER BY date, id")
+    suspend fun getAllOnce(): List<Workout>
+
     @Query("SELECT id FROM workouts WHERE exerciseName = :name")
     suspend fun getWorkoutIdsForExercise(name: String): List<Int>
 

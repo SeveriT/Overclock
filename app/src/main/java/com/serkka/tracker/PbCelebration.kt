@@ -103,14 +103,17 @@ internal fun pbCelebrationFor(
 }
 
 /**
- * End-of-workout summary for a saved timer session: duration, today's sets and PBs, and
- * which gym day of the (Monday-based) week this is. [workouts]/[sessions] are the log before
- * this session is saved; the session itself counts as today.
+ * End-of-workout summary for a saved timer session. Gym: duration, today's sets and PBs, and which
+ * gym day of the (Monday-based) week this is. A run, ride, walk…: duration, distance, and which one
+ * of that sport this week. [workouts]/[sessions] are the log before this session is saved; the
+ * session itself counts as today.
  */
 internal fun workoutSavedSummary(
     durationSeconds: Int,
     workouts: List<Workout>,
-    sessions: List<WorkoutSession>
+    sessions: List<WorkoutSession>,
+    type: String = "WeightTraining",
+    meters: Double? = null
 ): PbCelebrationData {
     val zone = java.time.ZoneId.systemDefault()
     fun dateOf(ms: Long) = java.time.Instant.ofEpochMilli(ms).atZone(zone).toLocalDate()
@@ -125,23 +128,41 @@ internal fun workoutSavedSummary(
 
     val minutes = durationSeconds / 60
     val duration = if (minutes >= 60) "${minutes / 60} h ${minutes % 60} min" else "$minutes min"
+    fun ordinal(n: Int) = when {
+        n % 100 in 11..13 -> "${n}th"
+        n % 10 == 1 -> "${n}st"
+        n % 10 == 2 -> "${n}nd"
+        n % 10 == 3 -> "${n}rd"
+        else -> "${n}th"
+    }
+    fun thisWeek(ms: Long) = dateOf(ms).let { !it.isBefore(weekStart) && !it.isAfter(today) }
+
+    // Outdoor sports: counted per session of the same sport, not as gym days
+    val group = HomeserverData.groupOf(type)
+    if (group != "gym" && group != "other") {
+        val noun = when (type) {
+            "TrailRun" -> "trail run"; "Hike", "Mountaineering" -> "hike"
+            else -> when (group) { "run" -> "run"; "ride" -> "ride"; "walk" -> "walk"; "ski" -> "ski"; else -> "swim" }
+        }
+        val count = sessions.count { HomeserverData.groupOf(it.type) == group && thisWeek(it.date) } + 1
+        val line = buildList {
+            add(duration)
+            if (meters != null && meters > 0) add(String.format(java.util.Locale.getDefault(), "%.2f km", meters / 1000))
+        }.joinToString(" · ")
+        return PbCelebrationData("${noun.replaceFirstChar { it.uppercase() }} saved", line, "${ordinal(count)} $noun this week", isPb = false)
+    }
     val line1 = buildList {
         add(duration)
         if (sets > 0) add(if (sets == 1) "1 set" else "$sets sets")
         if (pbs > 0) add(if (pbs == 1) "1 PB" else "$pbs PBs")
     }.joinToString(" · ")
 
-    val gymDays = (workouts.map { dateOf(it.date) } + sessions.map { dateOf(it.date) } + today)
+    // Gym days: exercise entries and gym-type sessions only (a run isn't a gym day)
+    val gymDays = (workouts.map { dateOf(it.date) } +
+        sessions.filter { HomeserverData.groupOf(it.type) == "gym" }.map { dateOf(it.date) } + today)
         .filter { !it.isBefore(weekStart) && !it.isAfter(today) }
         .toSet().size
-    val ordinal = when {
-        gymDays % 100 in 11..13 -> "${gymDays}th"
-        gymDays % 10 == 1 -> "${gymDays}st"
-        gymDays % 10 == 2 -> "${gymDays}nd"
-        gymDays % 10 == 3 -> "${gymDays}rd"
-        else -> "${gymDays}th"
-    }
-    return PbCelebrationData("Workout saved", line1, "$ordinal gym day this week", isPb = false)
+    return PbCelebrationData("Workout saved", line1, "${ordinal(gymDays)} gym day this week", isPb = false)
 }
 
 /** Overlay banner; place at the top of the screen content, below the top bar. */

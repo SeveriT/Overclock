@@ -74,8 +74,16 @@ class ThemeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun updatePrimaryColor(color: Color) {
         _primaryColor.value = color
-        prefs.edit().putInt("primary_color", color.toArgb()).apply()
+        // When it was chosen: the homeserver keeps the later of this and its page's choice (HomeserverData.kt)
+        prefs.edit().putInt("primary_color", color.toArgb()).putLong("primary_color_at", System.currentTimeMillis()).apply()
     }
+
+    // A colour chosen on the homeserver's page arrives in the background straight into the prefs
+    private val accentListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { p, key ->
+        if (key == "primary_color") _primaryColor.value = Color(p.getInt("primary_color", Color.White.toArgb()))
+    }
+    init { prefs.registerOnSharedPreferenceChangeListener(accentListener) }
+    override fun onCleared() { prefs.unregisterOnSharedPreferenceChangeListener(accentListener) }
 
     fun updateAccentFromMusic(on: Boolean) {
         _accentFromMusic.value = on

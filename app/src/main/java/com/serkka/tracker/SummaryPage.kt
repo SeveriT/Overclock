@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 
 package com.serkka.tracker
 
@@ -221,6 +221,25 @@ fun SummaryPage(
             )
         }
         stats(today.minusDays(29), today) to stats(today.minusDays(59), today.minusDays(30))
+    }
+
+    // This week (Monday on), every sport, the homeserver's activities included: gym once a day
+    val thisWeek = remember(workoutDates, workoutSessions, today) {
+        val zone = ZoneId.systemDefault()
+        val monday = today.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
+        fun dateOf(ms: Long) = Instant.ofEpochMilli(ms).atZone(zone).toLocalDate()
+        val sessions = workoutSessions.filter { !dateOf(it.date).isBefore(monday) && !dateOf(it.date).isAfter(today) }
+        val (gym, rest) = sessions.partition { HomeserverData.groupOf(it.type) == "gym" }
+        val gymDays = workoutDates.filter { !it.isBefore(monday) && !it.isAfter(today) }.toSet() + gym.map { dateOf(it.date) }
+        val sports = rest.groupBy { HomeserverData.groupOf(it.type) }.map { (group, list) ->
+            WeekSport(group, list.first().type, list.size, list.sumOf { it.distanceMeters ?: 0 }.toDouble())
+        }.sortedByDescending { it.count }
+        WeekStats(
+            count = gymDays.size + rest.size,
+            seconds = sessions.sumOf { it.durationSeconds.toLong() },
+            meters = rest.sumOf { it.distanceMeters ?: 0 }.toDouble(),
+            sports = (if (gymDays.isNotEmpty()) listOf(WeekSport("gym", "WeightTraining", gymDays.size, 0.0)) else emptyList()) + sports
+        )
     }
 
     val expandedActivityDays = remember { mutableStateMapOf<String, Boolean>() }
@@ -926,6 +945,10 @@ fun SummaryPage(
                 }
             }
 
+            // ── This week, all sports ───────────────────────────────────────
+            item { SectionHeader(title = "This Week") }
+            item(key = "summary_week") { WeekCard(thisWeek, primaryColor) }
+
             // ── Last 30 days vs the previous 30 ─────────────────────────────
             item {
                 SectionHeader(
@@ -986,6 +1009,69 @@ fun SummaryPage(
             }
         }
     }
+
+/** This week on the Home screen: gym counts once a day, the rest per session. */
+private class WeekStats(val count: Int, val seconds: Long, val meters: Double, val sports: List<WeekSport>)
+private class WeekSport(val group: String, val type: String, val count: Int, val meters: Double)
+
+@Composable
+private fun WeekCard(week: WeekStats, primaryColor: Color) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    FlatSection(modifier = Modifier.fillMaxWidth().padding(horizontal = PageGutter)) {
+        Row(Modifier.fillMaxWidth()) {
+            listOf(
+                Triple(Icons.Default.CalendarMonth, "Activities", "${week.count}"),
+                Triple(Icons.Default.Schedule, "Time", formatHoursMinutes(week.seconds)),
+                Triple(Icons.Default.Speed, "Distance", kmText(week.meters))
+            ).forEach { (icon, label, value) ->
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(icon, contentDescription = null, tint = primaryColor, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(label, style = MaterialTheme.typography.bodyMedium, color = muted, maxLines = 1)
+                    }
+                    Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        if (week.sports.isEmpty()) {
+            Text("Nothing yet this week.", style = MaterialTheme.typography.bodyMedium, color = muted)
+        } else {
+            androidx.compose.foundation.layout.FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                week.sports.forEach { sport ->
+                    Row(
+                        Modifier
+                            .background(primaryColor.copy(alpha = 0.14f), RoundedCornerShape(50))
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(getIconForActivity(sport.type), contentDescription = null, tint = primaryColor, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            "${sport.count}" + (if (sport.meters > 0) " · ${kmText(sport.meters)}" else ""),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+    }
+}
+
+private fun kmText(meters: Double) = String.format(Locale.getDefault(), "%.1f km", meters / 1000)
+
+/** 0 min, 45 min, 3 h 05 min */
+private fun formatHoursMinutes(seconds: Long): String {
+    val minutes = seconds / 60
+    return if (minutes < 60) "$minutes min" else "${minutes / 60} h %02d min".format(minutes % 60)
+}
 
 /** Totals for one 30-day window on the Home screen. */
 private data class PeriodStats(

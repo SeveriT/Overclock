@@ -68,6 +68,7 @@ class TimerForegroundService : Service() {
                     RingAlert.fire(this@TimerForegroundService)
                 }
                 lapSeconds = lap
+                LiveShare.seconds = elapsedSeconds.toInt()
                 updateNotification()
                 saveTimerState()
                 // Next tick just after the lap's next whole second, so the alert lands on 0:00
@@ -89,7 +90,13 @@ class TimerForegroundService : Service() {
                 outdoorType = intent.getStringExtra(EXTRA_OUTDOOR_TYPE)
                 createChannel()
                 goForeground()
-                if (outdoorType != null) RouteRecorder.begin(this)
+                if (outdoorType != null) {
+                    RouteRecorder.begin(this)
+                    // Where it is, on the homeserver's Live page (HomeserverData.kt); same id when picked up again
+                    val start = wallClockBase - elapsedSeconds * 1000
+                    timerPrefs.edit().putLong(PREF_LIVE_START, start).apply()
+                    LiveShare.start(this, outdoorType!!, start)
+                }
                 handler.removeCallbacks(ticker)
                 handler.postDelayed(ticker, 1000)
                 saveTimerState()
@@ -146,6 +153,7 @@ class TimerForegroundService : Service() {
                 }
             }
             ACTION_STOP -> {
+                LiveShare.stop(this)
                 isRunning = false
                 handler.removeCallbacks(ticker)
                 clearTimerState()
@@ -184,6 +192,7 @@ class TimerForegroundService : Service() {
 
     private fun resumeRoute() {
         if (outdoorType == null || !isRunning) return
+        LiveShare.paused = false
         if (!mayUseLocation) goForeground()
         RouteRecorder.resume(this)
     }
@@ -198,6 +207,7 @@ class TimerForegroundService : Service() {
         }
         isRunning = false
         if (outdoorType != null) RouteRecorder.pause()
+        LiveShare.paused = true
         handler.removeCallbacks(ticker)
         updateNotification()
         saveTimerState()
@@ -253,6 +263,7 @@ class TimerForegroundService : Service() {
         outdoorType = saved.getString(PREF_OUTDOOR_TYPE, null)
         createChannel()
         goForeground()
+        outdoorType?.let { type -> timerPrefs.getLong(PREF_LIVE_START, 0L).takeIf { it > 0 }?.let { LiveShare.start(this, type, it) } }
         if (isRunning) {
             if (outdoorType != null) RouteRecorder.resume(this)
             handler.removeCallbacks(ticker)
@@ -384,6 +395,7 @@ class TimerForegroundService : Service() {
         const val EXTRA_LAP_DURATION   = "lap_duration"
         const val EXTRA_LAP_ACTIVE     = "lap_active"
         const val EXTRA_OUTDOOR_TYPE   = "outdoor_type"
+        const val PREF_LIVE_START      = "live_start"     // in timer_state: the outdoor workout's id on the Live page
         const val PREF_OUTDOOR_TYPE    = "outdoor_type"   // in timer_state, next to the running workout
     }
 }

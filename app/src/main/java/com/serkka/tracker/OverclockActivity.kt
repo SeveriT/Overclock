@@ -22,6 +22,8 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -31,6 +33,7 @@ import java.util.concurrent.TimeUnit
 class OverclockActivity : ComponentActivity() {
     private lateinit var stepsViewModel: StepsViewModel
 
+    @OptIn(FlowPreview::class)   // debounce
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -56,10 +59,18 @@ class OverclockActivity : ComponentActivity() {
         // The list arrives once when the app opens and again after every change.
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                // Only the phone's own: what the sync itself writes mustn't start it again
-                repository.getAllSessions()
-                    .map { all -> all.filter { it.remoteId == null } }
+                // Only the phone's own sessions: what the sync itself writes mustn't start it again. Sets,
+                // body weights, the checklist and the accent go too (HomeserverData.kt); a change the
+                // sync itself makes there starts one more round, which finds nothing to do.
+                kotlinx.coroutines.flow.combine(
+                    repository.getAllSessions().map { all -> all.filter { it.remoteId == null } },
+                    repository.getAllWorkouts(),
+                    repository.getAllBodyWeights(),
+                    repository.getAllScheduleItems(),
+                    themeViewModel.primaryColor
+                ) { sessions, workouts, weights, plan, accent -> listOf(sessions, workouts, weights, plan, accent) }
                     .distinctUntilChanged()
+                    .debounce(2_000)
                     .collect { HomeserverSync.start(applicationContext) }
             }
         }

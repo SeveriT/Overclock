@@ -92,7 +92,7 @@ fun WorkoutTimerScreen(
     timerViewModel: WorkoutTimerViewModel,
     bottomPadding: Dp = 0.dp,
     topPadding: Dp,
-    onSaveLocally: (name: String, type: String, startEpochMs: Long, durationSeconds: Int, hrSamples: List<Int>, routeFile: java.io.File?) -> Unit = { _, _, _, _, _, _ -> }
+    onSaveLocally: (name: String, type: String, startEpochMs: Long, durationSeconds: Int, hrSamples: List<Int>, routeFile: java.io.File?, meters: Double?) -> Unit = { _, _, _, _, _, _, _ -> }
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -548,6 +548,10 @@ fun WorkoutTimerScreen(
 
         // ── Upload dialog ─────────────────────────────────────────────────────────
         if (showUploadDialog) {
+            // Shoes or a bike from the homeserver's gear (HomeserverData.kt): null = the sport's usual
+            val gear = remember { if (outdoorType != null) HomeserverData.gearList(context) else emptyList() }
+            var gearChoice by remember { mutableStateOf<Long?>(null) }
+            val usualGear = gear.firstOrNull { HomeserverData.groupOf(selectedType.typeId) in it.usualFor }?.id
             UploadWorkoutDialog(
                 activityName = activityName,
                 onNameChange = { timerViewModel.setActivityName(it) },
@@ -556,13 +560,18 @@ fun WorkoutTimerScreen(
                 types = if (outdoorType != null) outdoorActivityTypes else workoutActivityTypes,
                 distanceMeters = route.meters.takeIf { outdoorType != null },
                 elapsedSeconds = elapsedSeconds,
+                gear = gear,
+                gearId = gearChoice ?: usualGear ?: 0L,
+                onGearChange = { gearChoice = it },
                 onSaveLocally = {
                     val dt = startDateTime ?: LocalDateTime.now().minusSeconds(elapsedSeconds)
                     val startMs = dt.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
                     // Take the heart rate samples and the route before discard() resets the recording
                     val hrSamples = HeartRateMonitor.finishRecording()
+                    val meters = route.meters.takeIf { outdoorType != null }   // finish() clears it
                     val routeFile = if (outdoorType != null) RouteRecorder.finish(context) else null
-                    onSaveLocally(activityName, selectedType.typeId, startMs, elapsedSeconds.toInt(), hrSamples, routeFile)
+                    if (gear.isNotEmpty()) HomeserverData.chooseGear(context, startMs, gearChoice ?: usualGear ?: 0L)
+                    onSaveLocally(activityName, selectedType.typeId, startMs, elapsedSeconds.toInt(), hrSamples, routeFile, meters)
                     timerViewModel.discard()
                 },
                 onDismiss = { timerViewModel.dismissUploadDialog() },
@@ -582,6 +591,9 @@ private fun UploadWorkoutDialog(
     types: List<WorkoutActivityType>,
     distanceMeters: Double?,   // null = gym
     elapsedSeconds: Long,
+    gear: List<HomeserverData.Gear>,
+    gearId: Long,              // 0 = none
+    onGearChange: (Long) -> Unit,
     onSaveLocally: () -> Unit,
     onDismiss: () -> Unit,
     onDiscard: () -> Unit
@@ -633,5 +645,46 @@ private fun UploadWorkoutDialog(
                         )
                     }
                 }
+
+                if (gear.isNotEmpty()) {
+                    GearChoice(gear, gearId, onGearChange)
+                }
+    }
+}
+
+/** Which shoes (or bike) this was in: their kilometres so far, in red once past the limit set for them. */
+@Composable
+private fun GearChoice(gear: List<HomeserverData.Gear>, gearId: Long, onGearChange: (Long) -> Unit) {
+    Text("Gear", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        val chipColors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
+            selectedLabelColor = MaterialTheme.colorScheme.primary
+        )
+        gear.forEach { g ->
+            FilterChip(
+                selected = g.id == gearId,
+                onClick = { onGearChange(g.id) },
+                label = { Text("${g.name} · ${g.km.toInt()} km") },
+                colors = chipColors
+            )
+        }
+        FilterChip(selected = gearId == 0L, onClick = { onGearChange(0L) }, label = { Text("None") }, colors = chipColors)
+    }
+    gear.firstOrNull { it.id == gearId }?.let { g ->
+        val limit = g.limitKm
+        if (limit != null && g.km >= limit) {
+            Text(
+                "${g.name} have gone past the $limit km you set. Time for new ones?",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error
+            )
+        } else if (limit != null && g.km >= limit * 0.9) {
+            Text("${(limit - g.km).toInt()} km left before the $limit km you set.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }

@@ -198,6 +198,7 @@ internal object RouteRecorder : LocationListener {
         val (since, metersThen) = recent.first()
         val speed = if (now - since >= SPEED_WINDOW_MS / 2) (counter.meters - metersThen) * 1000 / (now - since) else null
         _live.update { it.copy(meters = counter.meters, speed = speed, hasFix = true) }
+        LiveShare.onPoint(now, location.latitude, location.longitude)   // HomeserverData.kt
 
         val seaLevel = if (android.os.Build.VERSION.SDK_INT >= 34 && location.hasMslAltitude()) location.mslAltitudeMeters else null
         write(

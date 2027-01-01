@@ -437,9 +437,9 @@ fun WorkoutScreen(
                                     timerViewModel  = timerViewModel,
                                     bottomPadding   = if (musicVisible) 88.dp else 0.dp,
                                     topPadding = 0.dp,
-                                    onSaveLocally = { name, type, startMs, duration, hrSamples, routeFile ->
+                                    onSaveLocally = { name, type, startMs, duration, hrSamples, routeFile, meters ->
                                         // "End" moment: short summary banner (same component as the PB one)
-                                        pbCelebration = workoutSavedSummary(duration, workouts, workoutSessions)
+                                        pbCelebration = workoutSavedSummary(duration, workouts, workoutSessions, type, meters)
                                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                         viewModel.addWorkoutSession(name, type, startMs, duration, hrSamples, routeFile)
                                         navigate(Screen.Sessions.name)   // show the saved session
