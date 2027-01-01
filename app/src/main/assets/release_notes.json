@@ -1,5 +1,27 @@
 {
   "_comment": "Release notes per versionName. Shown in the app's What's new popup (WhatsNew.kt) and used as the GitHub release notes by the githubRelease Gradle task. Newest version first. icon: favorite, share, navbar, chart, timer, weight, workout, calendar, home, settings, backup, update, bug, speed, star.",
+  "4.0.0": [
+    {
+      "icon": "star",
+      "title": "Overclock 4",
+      "text": "Overclock now connects beyond your phone: link your own training server to send it your sessions, sets, weight and steps, record outdoor workouts with GPS, and see your whole training history in the Calendar. Without a server, everything works on your phone as before."
+    },
+    {
+      "icon": "share",
+      "title": "Server shortcut",
+      "text": "With a server linked, a button in the top bar opens its page in your browser."
+    },
+    {
+      "icon": "home",
+      "title": "Watch workouts count",
+      "text": "Gym sessions your watch recorded and your server sent over now count as gym days on Home, unless you logged sets that day, so one gym visit still counts once."
+    },
+    {
+      "icon": "timer",
+      "title": "Mountaineering",
+      "text": "Hiking, trekking and mountaineering count as one: the Timer's outdoor choice says Mountaineering, and the save message and This Week count them together."
+    }
+  ],
   "3.13.0": [
     {
       "icon": "timer",

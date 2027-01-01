@@ -125,14 +125,17 @@ fun SummaryPage(
     val today = LocalDate.now()
 
     // The one "active day" rule for the whole Summary page (last 7 days, week streak, Last 30 Days):
-    // workout entries, plus timer sessions that AREN'T weight training. A weight-training session
-    // is the same gym visit as that day's workout entries, so counting it too doubled the day.
-    val countedSessions = remember(workoutSessions) {
-        workoutSessions.filter { it.type != "WeightTraining" }
-    }
+    // workout entries, plus timer sessions. A weight-training session on a day with workout entries
+    // is the same gym visit, so it isn't counted again; one on a day without entries (e.g. from the
+    // homeserver, recorded by a watch) is the only sign of that gym day, so it counts.
     val workoutDates = remember(workouts) {
         workouts.mapTo(HashSet()) { w ->
             Instant.ofEpochMilli(w.date).atZone(ZoneId.systemDefault()).toLocalDate()
+        }
+    }
+    val countedSessions = remember(workoutSessions, workoutDates) {
+        workoutSessions.filter {
+            it.type != "WeightTraining" || Instant.ofEpochMilli(it.date).atZone(ZoneId.systemDefault()).toLocalDate() !in workoutDates
         }
     }
     val activeDates = remember(workoutDates, countedSessions) {

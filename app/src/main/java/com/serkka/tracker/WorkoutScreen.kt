@@ -57,6 +57,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.FitnessCenter
@@ -718,6 +719,22 @@ fun WorkoutScreen(
                                 Icon(Icons.Default.Search, null, modifier = Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onSurface)
                             }
                         }
+                        // The homeserver's page in the browser, when an address is saved (HomeserverSync.kt).
+                        // Read again on every page change, so it shows up right after leaving Settings.
+                        val serverUrl = remember(currentRoute) { HomeserverSync.url(ctx) }
+                        if (serverUrl != null) {
+                            val serverInteractionSource = remember { MutableInteractionSource() }
+                            IconButton(
+                                onClick = {
+                                    runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(serverUrl))) }
+                                },
+                                interactionSource = serverInteractionSource,
+                                modifier = Modifier.size(42.dp).bounceClick(serverInteractionSource)
+                            ) {
+                                Icon(Icons.Default.Dns, contentDescription = "Open homeserver", modifier = Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onSurface)
+                            }
+                        }
+
                         val toolsInteractionSource = remember { MutableInteractionSource() }
                         IconButton(
                             onClick = { navigate(Screen.Tools.name) },

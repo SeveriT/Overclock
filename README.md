@@ -26,7 +26,7 @@ Overclock is an Android app for lifters who want full control over their trainin
 - **Steps** — daily step counter with a goal that keeps counting in the background, even when you don't open the app
 - **Tools** — workout checklist, one-rep max and plate calculators (down to 0.5 kg plates), bulk exercise rename, and a running pace calculator
 - **Navigation** — four main tabs (Timer, Workouts, Home, Weight) plus More for Stats, Calendar and Sessions, with one button beside them that adds on each page or opens Settings
-- **Own server (optional)** — link your own training log server to send it your sessions, sets, weight and steps, sync the checklist and accent colour, and see its activities in Sessions and the Calendar
+- **Own server (optional)** — link your own training log server to send it your sessions, sets, weight and steps, sync the checklist and accent colour, see its activities in Sessions and the Calendar, and open its page from the top bar
 - **Also** — notes, Spotify or Metrolist controls, local and Google Drive backups (Drive with Premium), a demo mode, an accent colour from presets or a colour picker, or matched to the album art of what's playing, adjustable brightness and font size, and four plate-coloured app icons
 
 ## Install
